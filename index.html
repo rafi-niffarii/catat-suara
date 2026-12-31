@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#C84B31">
+  <meta name="description" content="Catat Suara — Aplikasi dikte catatan dan transkrip voice note 100% offline dan privat berbasis TinyASR.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Catat Suara">
+  <title>Catat Suara — Transkrip Offline</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="11" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Catat Suara</div>
+          <div class="brand-sub">100% Offline &amp; Privat di Perangkat</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="offline-pill" class="status-pill warn" title="Status kesiapan offline">
+          <span class="status-dot"></span>
+          <span id="offline-pill-text">Memeriksa…</span>
+        </span>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Ganti Mode Gelap atau Terang" title="Ganti Tema">
+          <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg id="icon-sun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- TAB 1: REKAM & TRANSKRIP -->
+    <section id="tab-record" class="tab-panel active">
+      <!-- 1-Button Offline Setup Card -->
+      <div id="setup-card" class="card setup-card hidden">
+        <h2 class="setup-title">Siapkan Mode Offline (Sekali Unduh)</h2>
+        <p class="setup-desc">
+          Unduh paket bahasa (~71 MB) ke memori perangkat: Bahasa Indonesia (+ kata Inggris), Bahasa Inggris, Deteksi Otomatis, Pendeteksi Suara, &amp; Pemisah Paragraf. Setelah ini aplikasi berjalan lancar meski tanpa internet atau dalam <strong>Mode Pesawat</strong>.
+        </p>
+        <button id="btn-download-all" class="btn-primary" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Unduh Paket Offline (~71 MB)</span>
+        </button>
+        <div id="setup-progress" class="progress-wrap hidden">
+          <div class="progress-track">
+            <div id="setup-progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="setup-progress-label">Menyiapkan…</span>
+            <span id="setup-progress-mb">0 / 71,2 MB</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Language & Category Controls -->
+      <div class="card">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Bahasa Pengenalan Suara</span>
+            <span id="lang-hint" style="font-weight:500;">Cocok untuk campur Inggris</span>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Pilih Bahasa">
+            <button class="seg-btn active" type="button" data-lang="id">Indonesia</button>
+            <button class="seg-btn" type="button" data-lang="en">Inggris</button>
+            <button class="seg-btn" type="button" data-lang="auto">Otomatis</button>
+          </div>
+        </div>
+
+        <div class="control-group" style="margin-bottom:0;">
+          <div class="control-label"><span>Label Kategori</span></div>
+          <div class="chip-row" id="category-chips">
+            <button class="chip active" type="button" data-cat="Catatan">Catatan</button>
+            <button class="chip" type="button" data-cat="Voice Note">Voice Note</button>
+            <button class="chip" type="button" data-cat="Rapat">Rapat</button>
+            <button class="chip" type="button" data-cat="To-Do">To-Do</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Recording Banner -->
+      <div id="rec-banner" class="rec-banner hidden">
+        <div class="rec-left">
+          <span class="rec-pulse"></span>
+          <div>
+            <div><span id="rec-timer" class="rec-timer">00:00</span> · <strong>Sedang Merekam</strong></div>
+            <div id="wakelock-hint" class="rec-meta">Layar dijaga tetap menyala</div>
+          </div>
+        </div>
+        <div class="level-bars" id="level-bars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- Transcript Workspace Card -->
+      <div class="card">
+        <input id="note-title" class="title-input" type="text" placeholder="Judul catatan (otomatis jika dikosongkan)…">
+
+        <div class="transcript-header">
+          <label class="toggle-label">
+            <input id="toggle-timestamp" type="checkbox">
+            <span>Tampilkan Penanda Waktu</span>
+          </label>
+          <div style="display:flex; gap:6px;">
+            <button id="btn-toggle-edit" class="btn-secondary hidden" type="button">Edit Teks</button>
+            <button id="btn-clear" class="btn-secondary" type="button">Bersihkan</button>
+          </div>
+        </div>
+
+        <div id="transcript-live" class="transcript-live">
+          <span class="empty">Hasil teks akan muncul di sini. Tekan tombol <strong>Rekam</strong> di bawah, atau pilih/tarik file voice note WhatsApp &amp; Telegram ke halaman ini.</span>
+        </div>
+
+        <textarea id="transcript-editor" class="transcript-editor hidden" placeholder="Tulis atau rapikan teks catatan di sini…"></textarea>
+
+        <audio id="audio-player" class="audio-player hidden" controls></audio>
+
+        <div id="engine-status" class="engine-status">Menyiapkan mesin suara…</div>
+
+        <!-- Quick 1-Click Format Templates -->
+        <div class="format-bar">
+          <div class="control-label"><span>Format Cepat 1-Klik</span></div>
+          <div class="chip-row" id="format-chips">
+            <button class="chip active" type="button" data-fmt="plain">Polos</button>
+            <button class="chip" type="button" data-fmt="journal">Jurnal Harian</button>
+            <button class="chip" type="button" data-fmt="meeting">Notulen Rapat</button>
+            <button class="chip" type="button" data-fmt="todo">Daftar To-Do</button>
+          </div>
+        </div>
+
+        <!-- Quick Share & Save Actions -->
+        <div class="action-grid">
+          <button id="btn-copy" class="action-btn accent" type="button" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Salin Teks</span>
+          </button>
+          <button id="btn-share" class="action-btn" type="button" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Kirim ke App</span>
+          </button>
+          <button id="btn-wa" class="action-btn" type="button" disabled>
+            <span>WhatsApp</span>
+          </button>
+          <button id="btn-tg" class="action-btn" type="button" disabled>
+            <span>Telegram</span>
+          </button>
+        </div>
+
+        <div class="action-subrow">
+          <button id="btn-save-note" class="btn-secondary" type="button" disabled>Simpan ke Riwayat</button>
+          <button id="btn-export-txt" class="btn-secondary" type="button" disabled>Unduh .txt</button>
+          <button id="btn-export-md" class="btn-secondary" type="button" disabled>Unduh .md</button>
+          <button id="btn-save-audio" class="btn-secondary hidden" type="button">Simpan Audio (.wav)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RIWAYAT CATATAN -->
+    <section id="tab-history" class="tab-panel">
+      <input id="history-search" class="search-input" type="search" placeholder="Cari judul atau isi catatan…">
+
+      <div class="chip-row" id="history-filter-chips">
+        <button class="chip active" type="button" data-filter="Semua">Semua</button>
+        <button class="chip" type="button" data-filter="Catatan">Catatan</button>
+        <button class="chip" type="button" data-filter="Voice Note">Voice Note</button>
+        <button class="chip" type="button" data-filter="Rapat">Rapat</button>
+        <button class="chip" type="button" data-filter="To-Do">To-Do</button>
+      </div>
+
+      <div class="history-toolbar">
+        <span id="history-count" style="font-size:13px; color:var(--text-muted);">0 catatan tersimpan lokal</span>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-backup-txt" class="btn-secondary" type="button">Ekspor Semua (.txt)</button>
+          <button id="btn-backup-md" class="btn-secondary" type="button">Ekspor Semua (.md)</button>
+        </div>
+      </div>
+
+      <div id="history-list"></div>
+    </section>
+
+    <!-- TAB 3: PENGATURAN -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Install ke Layar Utama</div>
+            <div class="setting-sub">Agar muncul seperti aplikasi biasa &amp; bisa terima Share dari WhatsApp/Telegram</div>
+          </div>
+          <button id="btn-install-pwa" class="btn-secondary hidden" type="button">Install Aplikasi</button>
+          <span id="install-hint" class="setting-sub">Menu Chrome ⋮ → Install</span>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Mode Gelap</div>
+            <div class="setting-sub">Nyaman dipakai malam hari atau di ruangan redup</div>
+          </div>
+          <button id="btn-theme-setting" class="btn-secondary" type="button">Aktifkan</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="setting-title">Paket Bahasa Offline (~71 MB)</div>
+        <div class="setting-sub">Semua file disimpan di memori browser perangkat Anda saja.</div>
+        <ul id="model-status-list" class="model-list"></ul>
+        <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+          <button id="btn-redownload" class="btn-secondary" type="button">Unduh / Lengkapi Paket</button>
+          <button id="btn-clear-models" class="btn-secondary btn-danger" type="button">Hapus Cache Model</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="setting-title">Privasi &amp; Informasi</div>
+        <p class="setting-sub" style="margin-top:6px;">
+          Seluruh suara, rekaman, file voice note, dan teks catatan Anda diproses dan disimpan <strong>100% di perangkat Anda sendiri</strong>. Tidak ada audio atau teks yang dikirim ke server mana pun.
+        </p>
+        <p class="setting-sub" style="margin-bottom:0;">
+          Ditenagai mesin pengenalan suara open-source <strong>TinyASR</strong> (lisensi Apache-2.0). Hanya teks catatan yang disimpan otomatis; audio tidak disimpan kecuali Anda menekan tombol <em>Simpan Audio</em>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Thumb-friendly Floating Record & Upload Dock (visible on Record tab) -->
+  <div id="record-dock" class="record-dock">
+    <div class="record-dock-inner">
+      <input id="file-input" type="file" accept="audio/*,video/*,.ogg,.opus,.m4a,.mp3,.wav,.aac,.flac,.webm,.mp4,.3gp" class="hidden">
+      <button id="btn-upload" class="dock-upload-btn" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Voice Note</span>
+      </button>
+      <button id="btn-mic" class="dock-mic-btn" type="button" disabled>
+        <svg id="mic-icon-start" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <line x1="12" y1="17" x2="12" y2="22"/>
+          <line x1="8" y1="22" x2="16" y2="22"/>
+        </svg>
+        <svg id="mic-icon-stop" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="5" y="5" width="14" height="14" rx="2.5"/>
+        </svg>
+        <span id="mic-label">Rekam</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Menu Utama">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" type="button" data-tab="record">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <line x1="12" y1="17" x2="12" y2="22"/>
+        </svg>
+        <span>Rekam</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="history">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <span>Riwayat</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Pengaturan</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay">
+    <div class="drop-box">
+      <div style="font-size:18px; font-weight:700; margin-bottom:6px;">Lepaskan File Audio / Video</div>
+      <div style="font-size:13.5px; color:var(--text-muted);">Mendukung voice note WhatsApp &amp; Telegram (.ogg, .m4a, .mp3, .wav, video)</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Official TinyASR WebAssembly Worker Templates (Apache-2.0, dkaraush/tinyasr) -->
+  <script id="threads-src" type="text/plain">
+let MEM, H = 0, ctl, runTask;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+const SPIN = 2000;
+function parallel_for(n, task, ctx) {
+  ctl[1] = n; ctl[4] = task; ctl[5] = ctx; Atomics.store(ctl, 2, 0); Atomics.store(ctl, 3, 0);
+  Atomics.add(ctl, 0, 1); Atomics.notify(ctl, 0);
+  for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+  for (let k = 0, done; (done = Atomics.load(ctl, 3)) < H; k++) if (k > SPIN) Atomics.wait(ctl, 3, done, 1);
+}
+async function instantiate(m, name) {
+  const now = () => performance.now() / 1000;
+  if (m.mt && m.threads > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer === "function") {
+    const helpers = [];
+    let src, timeout;
+    try {
+      MEM = new WebAssembly.Memory({ initial: 1024, maximum: 16384, shared: true });
+      ctl = new Int32Array(new SharedArrayBuffer(64));
+      const mod = new WebAssembly.Module(m.mt);
+      const ex = new WebAssembly.Instance(mod, { env: { memory: MEM, now, parallel_for } }).exports;
+      runTask = ex[name + "_web_task"];
+      if (!runTask) throw new Error("not a threaded build");
+      const STACK = 1 << 20, alloc = ex[name + "_alloc"];
+      src = URL.createObjectURL(new Blob([m.helper], { type: "text/javascript" }));
+      await new Promise((resolve, reject) => {
+        let up = 0;
+        timeout = setTimeout(() => reject(new Error("helper startup timed out")), 10000);
+        for (let k = 1; k < m.threads; k++) {
+          const w = new Worker(src);
+          helpers.push(w);
+          w.onerror = w.onmessageerror = e => { e.preventDefault(); reject(e); };
+          w.onmessage = () => { if (++up === m.threads - 1) resolve(); };
+          w.postMessage({ mod, name, memory: MEM, ctl, top: alloc(STACK) + STACK, tls: alloc(ex.__tls_size.value), spin: SPIN });
+        }
+      });
+      H = helpers.length;
+      for (const w of helpers) w.onerror = w.onmessageerror = w.onmessage = null;
+      return ex;
+    } catch (err) {
+      helpers.forEach(w => w.terminate());
+      runTask = null;
+      console.warn(name + ": using one thread", err);
+    } finally {
+      clearTimeout(timeout);
+      if (src) URL.revokeObjectURL(src);
+    }
+  }
+  const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+  MEM = ex.memory;
+  return ex;
+}
+  </script>
+
+  <script id="worker-src" type="text/plain">
+let x = null;
+const models = {};
+const BEAM = 1;
+let S = 0, M = 0;
+function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+function cstr(s) { return put(new TextEncoder().encode(s + "\0")); }
+function free([p, n]) { x.tinyasr_dealloc(p, n); }
+function withPcm(a, f) {
+  const p = x.tinyasr_alloc(a.length * 4);
+  new Float32Array(MEM.buffer, p, a.length).set(a);
+  try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
+}
+let vad = null, para = null;
+
+function load(file, buf) {
+  if (models[file]) return;
+  const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
+  const m = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+  free(a); free(v);
+  const e = str(err); x.tinyasr_dealloc(err, 256);
+  if (!m) throw new Error(e || "could not load " + file);
+  if (para) {
+    const pb = put(para), pe = x.tinyasr_alloc(256);
+    x.tinyasr_set_para(m, pb[0], pb[1], pe, 256);
+    free(pb); x.tinyasr_dealloc(pe, 256);
+  }
+  if (H) x.tinyasr_set_parallel_for(m, x.tinyasr_web_parallel_for(), 0, H + 1);
+  models[file] = m;
+}
+function create(make, lang) {
+  const l = cstr(lang || ""), err = x.tinyasr_alloc(512);
+  mem()[err] = 0;
+  const p = make(l[0], err, 512), e = str(err);
+  free(l); x.tinyasr_dealloc(err, 512);
+  if (!p) throw new Error(e || "could not start recognition");
+  return p;
+}
+const newSession = lang => create((l, err, n) => x.tinyasr_session_new(M, l, x.tinyasr_clock(), BEAM, 0, err, n), lang);
+function stop() {
+  if (!S) return;
+  postMessage({ type: "events", ev: JSON.parse(str(x.tinyasr_session_finish(S))) });
+  x.tinyasr_session_free(S); S = 0;
+}
+
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      vad = new Uint8Array(m.vad);
+      para = m.para ? new Uint8Array(m.para) : null;
+      x = await instantiate(m, "tinyasr");
+      postMessage({ type: "ready", threads: H + 1 });
+    } else if (m.type === "model") {
+      const t = performance.now();
+      load(m.file, m.buf);
+      postMessage({ type: "loaded", file: m.file, ms: performance.now() - t });
+    } else if (m.type === "start") {
+      stop();
+      M = models[m.file];
+      S = newSession(m.lang);
+    } else if (m.type === "replay") {
+      if (S) { x.tinyasr_session_free(S); S = 0; }
+      M = models[m.file];
+      S = newSession(m.lang);
+      const evs = [];
+      for (const c of m.chunks) evs.push(...JSON.parse(str(withPcm(c, p => x.tinyasr_session_push(S, p, c.length)))));
+      postMessage({ type: "events", reset: true, ev: evs });
+      if (m.finish) stop();
+    } else if (m.type === "audio") {
+      if (S) postMessage({ type: "events", ev: JSON.parse(str(withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length)))) });
+    } else if (m.type === "stop") {
+      stop(); postMessage({ type: "stopped" });
+    } else if (m.type === "file") {
+      stop();
+      const t = performance.now();
+      const totalSec = m.x.length / 16000;
+      const f = create((l, err, n) => x.tinyasr_file_new(models[m.file], l, BEAM, err, n), m.lang);
+      const drain = () => {
+        for (let r; (r = x.tinyasr_file_next(f));) {
+          postMessage({ type: "events", ev: [{ type: "commit", words: JSON.parse(str(r)) }] });
+          postMessage({ type: "progress", done: totalSec > 0 ? Math.min(1, x.tinyasr_file_position(f) / totalSec) : 1, lang: str(x.tinyasr_file_lang(f)) });
+        }
+      };
+      for (let off = 0; off < m.x.length; off += 80000) {
+        const ch = m.x.subarray(off, Math.min(off + 80000, m.x.length));
+        withPcm(ch, p => x.tinyasr_file_push(f, p, ch.length));
+        drain();
+      }
+      x.tinyasr_file_finish(f);
+      drain();
+      const lang = str(x.tinyasr_file_lang(f));
+      x.tinyasr_file_free(f);
+      postMessage({ type: "filedone", rtf: (performance.now() - t) / 1000 / Math.max(0.01, totalSec), lang });
+    }
+  } catch (err) { postMessage({ type: "error", text: String(err && err.stack || err) }); }
+};
+  </script>
+
+  <script id="helper-src" type="text/plain">
+onmessage = ev => {
+  const w = ev.data;
+  const e = new WebAssembly.Instance(w.mod, { env: { memory: w.memory, now: () => performance.now() / 1000, parallel_for: () => { throw new Error("nested parallel step"); } } }).exports;
+  e.__stack_pointer.value = w.top; e.__wasm_init_tls(w.tls);
+  postMessage("up");
+  const ctl = w.ctl, runTask = e[w.name + "_web_task"]; let seen = 0;
+  for (;;) {
+    for (let k = 0; Atomics.load(ctl, 0) === seen; k++) if (k > w.spin) Atomics.wait(ctl, 0, seen);
+    seen = Atomics.load(ctl, 0);
+    const n = ctl[1], task = ctl[4], ctx = ctl[5];
+    for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+    Atomics.add(ctl, 3, 1); Atomics.notify(ctl, 3);
+  }
+};
+  </script>
+
+  <script id="lid-src" type="text/plain">
+let ex, h, n;
+onmessage = async ev => {
+  const m = ev.data;
+  if (m.type === "init") {
+    ex = await instantiate(m, "tinyasr");
+    const b = new Uint8Array(m.model), p = ex.tinylid_alloc(b.length);
+    mem().set(b, p);
+    h = ex.tinylid_load(p, b.length); ex.tinylid_dealloc(p, b.length);
+    if (H) ex.tinylid_set_parallel_for(h, ex.tinyasr_web_parallel_for(), 0, H + 1);
+    n = ex.tinylid_num_languages(h);
+    const langs = [];
+    for (let i = 0; i < n; i++) langs.push(str(ex.tinylid_language(h, i)));
+    postMessage({ type: "ready", langs, threads: H + 1 });
+  } else if (m.type === "predict") {
+    const a = ex.tinylid_alloc(m.x.length * 4), o = ex.tinylid_alloc(n * 4);
+    new Float32Array(MEM.buffer, a, m.x.length).set(m.x);
+    const predict = H ? ex.tinylid_predict_parallel : ex.tinylid_predict;
+    const rc = predict(h, a, m.x.length, 16000, 0, o);
+    const probs = new Float32Array(MEM.buffer, o, n).slice();
+    ex.tinylid_dealloc(a, m.x.length * 4); ex.tinylid_dealloc(o, n * 4);
+    postMessage({ type: "probs", id: m.id, probs: rc === 0 ? probs : null });
+  }
+};
+  </script>
+
+  <script src="app.js"></script>
+</body>
+</html>
