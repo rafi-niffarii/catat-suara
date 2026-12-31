@@ -36,6 +36,10 @@
           "accept": [
             "audio/*",
             "video/*",
+            "audio/ogg",
+            "audio/opus",
+            "application/ogg",
+            "application/octet-stream",
             ".ogg",
             ".opus",
             ".m4a",

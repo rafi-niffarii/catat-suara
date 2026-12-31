@@ -3,7 +3,7 @@
 // 2. Offline App Shell + Model Caching (tetap berjalan saat Mode Pesawat)
 // 3. Android Web Share Target (menerima voice note langsung dari WhatsApp / Telegram)
 
-const APP_CACHE = "catat-suara-app-v1";
+const APP_CACHE = "catat-suara-app-v2";
 const MODEL_CACHE = "catat-suara-models-v1";
 const SHARE_CACHE = "catat-suara-shared-v1";
 
