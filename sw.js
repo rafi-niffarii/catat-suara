@@ -3,7 +3,7 @@
 // 2. Offline App Shell + Model Caching (tetap berjalan saat Mode Pesawat)
 // 3. Android Web Share Target (menerima voice note langsung dari WhatsApp / Telegram)
 
-const APP_CACHE = "catat-suara-app-v2";
+const APP_CACHE = "catat-suara-app-v6";
 const MODEL_CACHE = "catat-suara-models-v1";
 const SHARE_CACHE = "catat-suara-shared-v1";
 
@@ -129,11 +129,21 @@ self.addEventListener("fetch", ev => {
     return;
   }
 
-  // 4. Static assets & WASM: Cache-first, update in background
+  // 4. Static assets & WASM: Stale-while-revalidate for app code, cache-first for WASM
   ev.respondWith((async () => {
     const cache = await caches.open(APP_CACHE);
     const cached = await cache.match(req, { ignoreSearch: true });
-    if (cached) return withIsolationHeaders(cached);
+    const isCodeAsset = /\.(css|js|webmanifest)$/i.test(url.pathname);
+    if (cached) {
+      if (isCodeAsset) {
+        ev.waitUntil(
+          fetch(req, { cache: "no-cache" })
+            .then(net => { if (net && net.ok) return cache.put(req, net.clone()); })
+            .catch(() => {})
+        );
+      }
+      return withIsolationHeaders(cached);
+    }
     try {
       const net = await fetch(req);
       if (net.ok) cache.put(req, net.clone());

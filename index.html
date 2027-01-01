@@ -3,12 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var scheme = localStorage.getItem("catat_suara_theme");
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (scheme === "light" || scheme === "dark") {
+          if (meta) meta.content = scheme;
+          document.documentElement.setAttribute("data-theme", scheme);
+        } else {
+          if (meta) meta.content = "light dark";
+          document.documentElement.removeAttribute("data-theme");
+        }
+        var fs = localStorage.getItem("catat_suara_fontsize");
+        if (fs === "normal" || fs === "large" || fs === "xlarge") {
+          document.documentElement.setAttribute("data-font-size", fs);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta name="theme-color" content="#C84B31">
-  <meta name="description" content="Catat Suara — Aplikasi dikte catatan dan transkrip voice note 100% offline dan privat berbasis TinyASR.">
+  <meta name="description" content="Catat Suara: aplikasi dikte catatan dan transkrip voice note 100% offline dan privat berbasis TinyASR.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Catat Suara">
-  <title>Catat Suara — Transkrip Offline</title>
+  <title>Catat Suara - Transkrip Offline</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -19,29 +39,36 @@
     <div class="header-inner">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="2" width="6" height="11" rx="3"/>
             <path d="M5 10a7 7 0 0 0 14 0"/>
-            <line x1="12" y1="17" x2="12" y2="22"/>
-            <line x1="8" y1="22" x2="16" y2="22"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+            <line x1="9" y1="21" x2="15" y2="21"/>
           </svg>
         </div>
-        <div>
-          <div class="brand-title">Catat Suara</div>
-          <div class="brand-sub">100% Offline &amp; Privat di Perangkat</div>
+        <div class="brand-copy">
+          <h1 class="brand-title">Catat Suara</h1>
+          <p class="brand-sub">100% offline &amp; privat di perangkat</p>
         </div>
       </div>
 
       <div class="header-actions">
-        <span id="offline-pill" class="status-pill warn" title="Status kesiapan offline">
-          <span class="status-dot"></span>
+        <button id="offline-pill" class="status-pill warn" type="button" title="Lihat status paket bahasa offline">
+          <span class="status-dot" aria-hidden="true"></span>
           <span id="offline-pill-text">Memeriksa…</span>
-        </span>
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Ganti Mode Gelap atau Terang" title="Ganti Tema">
-          <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        </button>
+        <button id="btn-header-guide" class="icon-btn" type="button" aria-label="Buka panduan cepat dan batas durasi" title="Panduan cepat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </button>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Ganti tema gelap atau terang" title="Ganti tema">
+          <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
-          <svg id="icon-sun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-sun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="5"/>
             <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
             <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
@@ -55,20 +82,31 @@
 
   <main class="app-main">
     <!-- TAB 1: REKAM & TRANSKRIP -->
-    <section id="tab-record" class="tab-panel active">
+    <section id="tab-record" class="tab-panel active" role="tabpanel" aria-label="Rekam dan Transkrip">
       <!-- 1-Button Offline Setup Card -->
       <div id="setup-card" class="card setup-card hidden">
-        <h2 class="setup-title">Siapkan Mode Offline (Sekali Unduh)</h2>
-        <p class="setup-desc">
-          Unduh paket bahasa (~71 MB) ke memori perangkat: Bahasa Indonesia (+ kata Inggris), Bahasa Inggris, Deteksi Otomatis, Pendeteksi Suara, &amp; Pemisah Paragraf. Setelah ini aplikasi berjalan lancar meski tanpa internet atau dalam <strong>Mode Pesawat</strong>.
-        </p>
+        <div class="setup-head">
+          <div class="setup-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="setup-title">Siapkan mode offline sekali unduh</h2>
+            <p class="setup-desc">
+              Simpan paket bahasa (~71 MB) ke memori perangkat agar aplikasi tetap lancar tanpa internet maupun dalam <strong>Mode Pesawat</strong>.
+            </p>
+          </div>
+        </div>
         <button id="btn-download-all" class="btn-primary" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          <span>Unduh Paket Offline (~71 MB)</span>
+          <span>Unduh paket offline (~71 MB)</span>
         </button>
         <div id="setup-progress" class="progress-wrap hidden">
           <div class="progress-track">
@@ -76,174 +114,420 @@
           </div>
           <div class="progress-meta">
             <span id="setup-progress-label">Menyiapkan…</span>
-            <span id="setup-progress-mb">0 / 71,2 MB</span>
+            <span id="setup-progress-mb" class="tabular">0 / 71,2 MB</span>
           </div>
         </div>
       </div>
 
+      <!-- Quick Collapsible Onboarding & Limits Guide (Home) -->
+      <details id="home-guide" class="card home-guide">
+        <summary class="home-guide-summary">
+          <div class="home-guide-left">
+            <span class="home-guide-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </span>
+            <div class="home-guide-copy">
+              <span class="home-guide-title">Panduan pakai (3 langkah) &amp; batas durasi aman</span>
+              <span class="home-guide-sub">Ketuk untuk melihat langkah awal dan tips rekaman panjang</span>
+            </div>
+          </div>
+          <span class="home-guide-toggle" aria-hidden="true">
+            <span class="toggle-text-open">Buka</span>
+            <span class="toggle-text-close">Tutup</span>
+            <svg class="home-guide-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </span>
+        </summary>
+
+        <div class="home-guide-body">
+          <ol class="step-list">
+            <li>
+              <span class="step-num" aria-hidden="true">1</span>
+              <div>
+                <strong>Siapkan sekali saja (opsional untuk Mode Pesawat)</strong>
+                <p>Unduh paket bahasa (~71 MB) satu kali saat terhubung internet agar aplikasi tetap jalan 100% offline. Jika sedang online, Anda juga bisa langsung mulai merekam.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">2</span>
+              <div>
+                <strong>Pilih bahasa, lalu rekam atau pilih voice note</strong>
+                <p>Pilih <em>Indonesia</em>, <em>Inggris</em>, atau <em>Otomatis</em>. Tekan tombol <strong>Rekam</strong> di bawah untuk bicara langsung (bisa <strong>Jeda</strong> kapan saja), atau tekan <strong>Voice Note</strong> untuk mengubah kiriman audio WhatsApp/Telegram menjadi teks.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">3</span>
+              <div>
+                <strong>Rapikan, salin, atau bagikan hasilnya</strong>
+                <p>Gunakan tombol <strong>Rapikan</strong>, <strong>Cari</strong>, atau <strong>Format cepat 1-klik</strong> (Jurnal, Notulen, To-Do), lalu ketuk <strong>Salin teks</strong> atau kirim ke WhatsApp/Telegram. Hasil otomatis tersimpan di tab <strong>Riwayat</strong>.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="limits-box">
+            <div class="limits-title">Batas durasi aman (gratis tanpa kuota harian)</div>
+            <p class="limits-lead">Model ini berjalan 100% di perangkat Anda sehingga <strong>tidak ada batas kuota menit atau biaya</strong>. Batas praktisnya hanya mengikuti kapasitas memori (RAM) browser:</p>
+            <div class="limits-grid">
+              <div class="limit-item">
+                <div class="limit-label">Rekam langsung</div>
+                <div class="limit-val">HP: 30-60 mnt/sesi · Laptop: 2-3 jam</div>
+              </div>
+              <div class="limit-item">
+                <div class="limit-label">File voice note</div>
+                <div class="limit-val">HP: 15-30 mnt/file · Laptop: 1-2 jam</div>
+              </div>
+            </div>
+            <p class="limits-tip"><strong>Tips rapat panjang di HP:</strong> tekan <em>Berhenti</em> tiap 30-45 menit agar teks tersimpan aman di Riwayat, lalu tekan <em>Rekam</em> lagi. Jangan mengunci layar atau pindah aplikasi selama merekam agar mikrofon tidak terputus sistem HP.</p>
+          </div>
+        </div>
+      </details>
+
       <!-- Language & Category Controls -->
-      <div class="card">
+      <div class="card controls-card">
         <div class="control-group">
           <div class="control-label">
-            <span>Bahasa Pengenalan Suara</span>
-            <span id="lang-hint" style="font-weight:500;">Cocok untuk campur Inggris</span>
+            <span>Bahasa pengenalan suara</span>
+            <span id="lang-hint" class="control-hint">Cocok untuk campur Inggris</span>
           </div>
-          <div class="segmented" role="tablist" aria-label="Pilih Bahasa">
-            <button class="seg-btn active" type="button" data-lang="id">Indonesia</button>
-            <button class="seg-btn" type="button" data-lang="en">Inggris</button>
-            <button class="seg-btn" type="button" data-lang="auto">Otomatis</button>
+          <div class="segmented segmented-3" id="lang-segmented" role="radiogroup" aria-label="Pilih bahasa pengenalan suara" style="--seg-index: 0;">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button class="seg-btn active" type="button" role="radio" aria-checked="true" data-lang="id" data-index="0">Indonesia</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-lang="en" data-index="1">Inggris</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-lang="auto" data-index="2">Otomatis</button>
           </div>
         </div>
 
-        <div class="control-group" style="margin-bottom:0;">
-          <div class="control-label"><span>Label Kategori</span></div>
-          <div class="chip-row" id="category-chips">
-            <button class="chip active" type="button" data-cat="Catatan">Catatan</button>
-            <button class="chip" type="button" data-cat="Voice Note">Voice Note</button>
-            <button class="chip" type="button" data-cat="Rapat">Rapat</button>
-            <button class="chip" type="button" data-cat="To-Do">To-Do</button>
+        <div class="control-group control-group-last">
+          <div class="control-label"><span>Kategori catatan</span></div>
+          <div class="option-grid option-grid-4" id="category-chips" role="radiogroup" aria-label="Pilih kategori catatan">
+            <button class="option-btn active" type="button" role="radio" aria-checked="true" data-cat="Catatan">Catatan</button>
+            <button class="option-btn" type="button" role="radio" aria-checked="false" data-cat="Voice Note">Voice Note</button>
+            <button class="option-btn" type="button" role="radio" aria-checked="false" data-cat="Rapat">Rapat</button>
+            <button class="option-btn" type="button" role="radio" aria-checked="false" data-cat="To-Do">To-Do</button>
           </div>
         </div>
       </div>
 
       <!-- Live Recording Banner -->
-      <div id="rec-banner" class="rec-banner hidden">
+      <div id="rec-banner" class="rec-banner hidden" aria-live="polite">
         <div class="rec-left">
-          <span class="rec-pulse"></span>
-          <div>
-            <div><span id="rec-timer" class="rec-timer">00:00</span> · <strong>Sedang Merekam</strong></div>
+          <span class="rec-pulse" aria-hidden="true"></span>
+          <div class="rec-info">
+            <div class="rec-primary-line">
+              <span id="rec-timer" class="rec-timer tabular">00:00</span>
+              <span class="rec-sep" aria-hidden="true">·</span>
+              <strong id="rec-state-label">Sedang merekam</strong>
+            </div>
             <div id="wakelock-hint" class="rec-meta">Layar dijaga tetap menyala</div>
           </div>
         </div>
         <div class="level-bars" id="level-bars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
       </div>
 
       <!-- Transcript Workspace Card -->
-      <div class="card">
-        <input id="note-title" class="title-input" type="text" placeholder="Judul catatan (otomatis jika dikosongkan)…">
-
-        <div class="transcript-header">
-          <label class="toggle-label">
-            <input id="toggle-timestamp" type="checkbox">
-            <span>Tampilkan Penanda Waktu</span>
-          </label>
-          <div style="display:flex; gap:6px;">
-            <button id="btn-toggle-edit" class="btn-secondary hidden" type="button">Edit Teks</button>
-            <button id="btn-clear" class="btn-secondary" type="button">Bersihkan</button>
+      <div class="card workspace-card">
+        <div class="title-row">
+          <input id="note-title" class="title-input" type="text" placeholder="Judul catatan (otomatis jika dikosongkan)…">
+          <div class="font-size-stepper" role="group" aria-label="Ukuran teks transkrip">
+            <button class="fs-btn" type="button" data-fs="normal" title="Ukuran teks normal" aria-label="Ukuran teks normal">A-</button>
+            <button class="fs-btn active" type="button" data-fs="large" title="Ukuran teks nyaman" aria-label="Ukuran teks nyaman">A</button>
+            <button class="fs-btn" type="button" data-fs="xlarge" title="Ukuran teks besar" aria-label="Ukuran teks besar">A+</button>
           </div>
         </div>
 
-        <div id="transcript-live" class="transcript-live">
-          <span class="empty">Hasil teks akan muncul di sini. Tekan tombol <strong>Rekam</strong> di bawah, atau pilih/tarik file voice note WhatsApp &amp; Telegram ke halaman ini.</span>
+        <div class="transcript-toolbar">
+          <label class="switch-control">
+            <input id="toggle-timestamp" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span>Penanda waktu</span>
+          </label>
+
+          <div class="toolbar-actions">
+            <button id="btn-find-toggle" class="tool-btn hidden" type="button" title="Cari dan ganti kata">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <span>Cari</span>
+            </button>
+            <button id="btn-cleanup" class="tool-btn hidden" type="button" title="Rapikan huruf kapital dan spasi">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/>
+                <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/>
+              </svg>
+              <span>Rapikan</span>
+            </button>
+            <button id="btn-toggle-edit" class="tool-btn hidden" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+              <span id="btn-toggle-edit-label">Edit</span>
+            </button>
+            <button id="btn-clear" class="tool-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6"/><path d="M14 11v6"/>
+              </svg>
+              <span>Bersihkan</span>
+            </button>
+          </div>
         </div>
+
+        <!-- Collapsible Find & Replace Bar -->
+        <div id="find-bar" class="find-bar hidden">
+          <div class="find-inputs">
+            <input id="find-input" class="compact-input" type="text" placeholder="Cari kata…">
+            <input id="replace-input" class="compact-input" type="text" placeholder="Ganti dengan…">
+          </div>
+          <div class="find-actions">
+            <button id="btn-replace-all" class="btn-secondary btn-compact" type="button">Ganti semua</button>
+            <button id="btn-find-close" class="btn-secondary btn-compact" type="button" aria-label="Tutup panel cari">Tutup</button>
+          </div>
+        </div>
+
+        <div id="transcript-live" class="transcript-live"></div>
 
         <textarea id="transcript-editor" class="transcript-editor hidden" placeholder="Tulis atau rapikan teks catatan di sini…"></textarea>
 
-        <audio id="audio-player" class="audio-player hidden" controls></audio>
-
-        <div id="engine-status" class="engine-status">Menyiapkan mesin suara…</div>
-
-        <!-- Quick 1-Click Format Templates -->
-        <div class="format-bar">
-          <div class="control-label"><span>Format Cepat 1-Klik</span></div>
-          <div class="chip-row" id="format-chips">
-            <button class="chip active" type="button" data-fmt="plain">Polos</button>
-            <button class="chip" type="button" data-fmt="journal">Jurnal Harian</button>
-            <button class="chip" type="button" data-fmt="meeting">Notulen Rapat</button>
-            <button class="chip" type="button" data-fmt="todo">Daftar To-Do</button>
+        <!-- Enhanced Audio Playback Controls -->
+        <div id="audio-wrap" class="audio-wrap hidden">
+          <audio id="audio-player" class="audio-player" controls></audio>
+          <div class="audio-helpers">
+            <button id="btn-audio-back" class="audio-mini-btn" type="button" title="Mundur 5 detik">-5d</button>
+            <button id="btn-audio-speed" class="audio-mini-btn tabular" type="button" title="Ubah kecepatan putar">1× Kecepatan</button>
+            <button id="btn-audio-fwd" class="audio-mini-btn" type="button" title="Maju 5 detik">+5d</button>
           </div>
         </div>
 
-        <!-- Quick Share & Save Actions -->
-        <div class="action-grid">
-          <button id="btn-copy" class="action-btn accent" type="button" disabled>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span>Salin Teks</span>
-          </button>
-          <button id="btn-share" class="action-btn" type="button" disabled>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            <span>Kirim ke App</span>
-          </button>
-          <button id="btn-wa" class="action-btn" type="button" disabled>
-            <span>WhatsApp</span>
-          </button>
-          <button id="btn-tg" class="action-btn" type="button" disabled>
-            <span>Telegram</span>
-          </button>
+        <div class="workspace-meta">
+          <div id="engine-status" class="engine-status">Menyiapkan mesin suara…</div>
+          <div id="word-stats" class="word-stats tabular">0 kata</div>
         </div>
 
-        <div class="action-subrow">
-          <button id="btn-save-note" class="btn-secondary" type="button" disabled>Simpan ke Riwayat</button>
-          <button id="btn-export-txt" class="btn-secondary" type="button" disabled>Unduh .txt</button>
-          <button id="btn-export-md" class="btn-secondary" type="button" disabled>Unduh .md</button>
-          <button id="btn-save-audio" class="btn-secondary hidden" type="button">Simpan Audio (.wav)</button>
+        <!-- Quick 1-Click Format Templates -->
+        <div class="workspace-section">
+          <div class="control-label"><span>Format cepat 1-klik</span></div>
+          <div class="option-grid option-grid-4" id="format-chips" role="radiogroup" aria-label="Pilih format catatan">
+            <button class="option-btn active" type="button" role="radio" aria-checked="true" data-fmt="plain">Polos</button>
+            <button class="option-btn" type="button" role="radio" aria-checked="false" data-fmt="journal">Jurnal</button>
+            <button class="option-btn" type="button" role="radio" aria-checked="false" data-fmt="meeting">Notulen</button>
+            <button class="option-btn" type="button" role="radio" aria-checked="false" data-fmt="todo">To-Do</button>
+          </div>
+        </div>
+
+        <!-- Quick Share & Export Actions -->
+        <div class="workspace-section">
+          <div class="control-label"><span>Salin, bagikan &amp; simpan</span></div>
+          <div class="action-grid">
+            <button id="btn-copy" class="action-btn accent" type="button" disabled>
+              <svg id="copy-icon-default" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <svg id="copy-icon-done" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <span id="copy-btn-label">Salin teks</span>
+            </button>
+            <button id="btn-share" class="action-btn" type="button" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              <span>Kirim ke app</span>
+            </button>
+            <button id="btn-wa" class="action-btn" type="button" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+              <span>WhatsApp</span>
+            </button>
+            <button id="btn-tg" class="action-btn" type="button" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              <span>Telegram</span>
+            </button>
+          </div>
+
+          <div id="action-subgrid" class="action-subgrid">
+            <button id="btn-save-note" class="btn-secondary" type="button" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+              </svg>
+              <span>Simpan</span>
+            </button>
+            <button id="btn-export-txt" class="btn-secondary" type="button" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              <span>Unduh .txt</span>
+            </button>
+            <button id="btn-export-md" class="btn-secondary" type="button" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/>
+              </svg>
+              <span>Unduh .md</span>
+            </button>
+            <button id="btn-save-audio" class="btn-secondary hidden" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Audio .wav</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- TAB 2: RIWAYAT CATATAN -->
-    <section id="tab-history" class="tab-panel">
-      <input id="history-search" class="search-input" type="search" placeholder="Cari judul atau isi catatan…">
+    <section id="tab-history" class="tab-panel" role="tabpanel" aria-label="Riwayat Catatan">
+      <div class="search-wrap">
+        <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="history-search" class="search-input" type="search" placeholder="Cari judul atau isi catatan…">
+        <button id="btn-clear-search" class="search-clear hidden" type="button" aria-label="Hapus pencarian">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
 
-      <div class="chip-row" id="history-filter-chips">
-        <button class="chip active" type="button" data-filter="Semua">Semua</button>
-        <button class="chip" type="button" data-filter="Catatan">Catatan</button>
-        <button class="chip" type="button" data-filter="Voice Note">Voice Note</button>
-        <button class="chip" type="button" data-filter="Rapat">Rapat</button>
-        <button class="chip" type="button" data-filter="To-Do">To-Do</button>
+      <div class="history-controls">
+        <div class="filter-scroll" id="history-filter-chips" role="radiogroup" aria-label="Filter kategori riwayat">
+          <button class="filter-pill active" type="button" role="radio" aria-checked="true" data-filter="Semua">Semua</button>
+          <button class="filter-pill" type="button" role="radio" aria-checked="false" data-filter="Catatan">Catatan</button>
+          <button class="filter-pill" type="button" role="radio" aria-checked="false" data-filter="Voice Note">Voice Note</button>
+          <button class="filter-pill" type="button" role="radio" aria-checked="false" data-filter="Rapat">Rapat</button>
+          <button class="filter-pill" type="button" role="radio" aria-checked="false" data-filter="To-Do">To-Do</button>
+        </div>
+
+        <label class="sort-wrap">
+          <span class="sr-only">Urutkan catatan</span>
+          <select id="history-sort" class="sort-select" aria-label="Urutkan catatan">
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="title">Judul A-Z</option>
+          </select>
+        </label>
       </div>
 
       <div class="history-toolbar">
-        <span id="history-count" style="font-size:13px; color:var(--text-muted);">0 catatan tersimpan lokal</span>
-        <div style="display:flex; gap:6px;">
-          <button id="btn-backup-txt" class="btn-secondary" type="button">Ekspor Semua (.txt)</button>
-          <button id="btn-backup-md" class="btn-secondary" type="button">Ekspor Semua (.md)</button>
+        <span id="history-count" class="history-count tabular">0 catatan tersimpan lokal</span>
+        <div class="history-export-grid">
+          <button id="btn-backup-txt" class="btn-secondary btn-compact" type="button">Ekspor .txt</button>
+          <button id="btn-backup-md" class="btn-secondary btn-compact" type="button">Ekspor .md</button>
+          <button id="btn-backup-json" class="btn-secondary btn-compact" type="button">Cadangkan</button>
+          <button id="btn-import-json" class="btn-secondary btn-compact" type="button">Pulihkan</button>
+          <input id="import-json-input" type="file" accept=".json,application/json" class="hidden">
         </div>
       </div>
 
-      <div id="history-list"></div>
+      <div id="history-list" class="history-list"></div>
     </section>
 
     <!-- TAB 3: PENGATURAN -->
-    <section id="tab-settings" class="tab-panel">
+    <section id="tab-settings" class="tab-panel" role="tabpanel" aria-label="Pengaturan">
       <div class="card">
-        <div class="setting-row">
-          <div>
-            <div class="setting-title">Install ke Layar Utama</div>
-            <div class="setting-sub">Agar muncul seperti aplikasi biasa &amp; bisa terima Share dari WhatsApp/Telegram</div>
+        <h2 class="card-heading">Tampilan &amp; kenyamanan</h2>
+
+        <div class="setting-block">
+          <div class="setting-copy">
+            <div class="setting-title">Tema aplikasi</div>
+            <div id="theme-setting-sub" class="setting-sub">Mengikuti pengaturan perangkat</div>
           </div>
-          <button id="btn-install-pwa" class="btn-secondary hidden" type="button">Install Aplikasi</button>
-          <span id="install-hint" class="setting-sub">Menu Chrome ⋮ → Install</span>
+          <div class="segmented segmented-3 segmented-compact" id="theme-segmented" role="radiogroup" aria-label="Pilih tema aplikasi" style="--seg-index: 0;">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button class="seg-btn active" type="button" role="radio" aria-checked="true" data-theme-opt="system" data-index="0">Sistem</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme-opt="light" data-index="1">Terang</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme-opt="dark" data-index="2">Gelap</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-copy">
+            <div class="setting-title">Ukuran teks baca</div>
+            <div class="setting-sub">Sesuaikan kenyamanan membaca dan mengedit transkrip</div>
+          </div>
+          <div class="segmented segmented-3 segmented-compact" id="fontsize-segmented" role="radiogroup" aria-label="Pilih ukuran teks" style="--seg-index: 1;">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-fs-opt="normal" data-index="0">Normal</button>
+            <button class="seg-btn active" type="button" role="radio" aria-checked="true" data-fs-opt="large" data-index="1">Nyaman</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-fs-opt="xlarge" data-index="2">Besar</button>
+          </div>
         </div>
 
         <div class="setting-row">
-          <div>
-            <div class="setting-title">Mode Gelap</div>
-            <div class="setting-sub">Nyaman dipakai malam hari atau di ruangan redup</div>
+          <div class="setting-copy">
+            <div class="setting-title">Umpan balik getar ringan</div>
+            <div class="setting-sub">Getaran halus saat mulai rekam, menyalin, atau menyimpan di HP</div>
           </div>
-          <button id="btn-theme-setting" class="btn-secondary" type="button">Aktifkan</button>
+          <label class="switch-control switch-only">
+            <input id="toggle-haptic" type="checkbox" role="switch" checked>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="sr-only">Aktifkan umpan balik getar ringan</span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-copy">
+            <div class="setting-title">Install ke layar utama</div>
+            <div class="setting-sub">Tampil seperti aplikasi biasa &amp; bisa terima Share dari WhatsApp/Telegram</div>
+          </div>
+          <button id="btn-install-pwa" class="btn-secondary hidden" type="button">Install aplikasi</button>
+          <span id="install-hint" class="setting-hint">Menu browser → Install</span>
         </div>
       </div>
 
       <div class="card">
-        <div class="setting-title">Paket Bahasa Offline (~71 MB)</div>
-        <div class="setting-sub">Semua file disimpan di memori browser perangkat Anda saja.</div>
+        <h2 class="card-heading">Paket bahasa offline (~71 MB)</h2>
+        <p class="setting-sub">Semua file disimpan di memori browser perangkat Anda saja.</p>
         <ul id="model-status-list" class="model-list"></ul>
-        <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-          <button id="btn-redownload" class="btn-secondary" type="button">Unduh / Lengkapi Paket</button>
-          <button id="btn-clear-models" class="btn-secondary btn-danger" type="button">Hapus Cache Model</button>
+        <div class="setting-btn-grid">
+          <button id="btn-redownload" class="btn-secondary" type="button">Unduh / lengkapi paket</button>
+          <button id="btn-clear-models" class="btn-secondary btn-danger" type="button">Hapus cache model</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="setting-title">Privasi &amp; Informasi</div>
-        <p class="setting-sub" style="margin-top:6px;">
+        <h2 class="card-heading">Panduan singkat &amp; pintasan</h2>
+        <details class="guide-item">
+          <summary>Cara transkrip voice note WhatsApp &amp; Telegram</summary>
+          <p>Setelah aplikasi di-install ke layar utama Android, cukup tekan lama voice note di WhatsApp atau Telegram, pilih <strong>Bagikan (Share)</strong>, lalu pilih <strong>Catat Suara</strong>. Di laptop, Anda bisa langsung menyeret file audio ke jendela ini.</p>
+        </details>
+        <details class="guide-item">
+          <summary>Cara pakai 100% offline (Mode Pesawat)</summary>
+          <p>Unduh paket bahasa offline (~71 MB) satu kali saat terhubung Wi-Fi. Setelah status di kanan atas berubah menjadi <strong>Siap Offline</strong>, perekaman suara dan transkrip voice note berjalan penuh tanpa kuota internet.</p>
+        </details>
+        <details class="guide-item">
+          <summary>Pintasan keyboard (laptop / PC)</summary>
+          <ul class="shortcut-list">
+            <li><span>Mulai / berhenti merekam</span><kbd>Alt + R</kbd></li>
+            <li><span>Jeda / lanjutkan rekaman</span><kbd>Alt + P</kbd></li>
+            <li><span>Salin seluruh teks</span><kbd>Alt + C</kbd></li>
+            <li><span>Simpan ke riwayat</span><kbd>Alt + S</kbd></li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2 class="card-heading">Privasi &amp; informasi</h2>
+        <p class="setting-sub setting-para">
           Seluruh suara, rekaman, file voice note, dan teks catatan Anda diproses dan disimpan <strong>100% di perangkat Anda sendiri</strong>. Tidak ada audio atau teks yang dikirim ke server mana pun.
         </p>
-        <p class="setting-sub" style="margin-bottom:0;">
-          Ditenagai mesin pengenalan suara open-source <strong>TinyASR</strong> (lisensi Apache-2.0). Hanya teks catatan yang disimpan otomatis; audio tidak disimpan kecuali Anda menekan tombol <em>Simpan Audio</em>.
+        <p class="setting-sub setting-para">
+          Ditenagai mesin pengenalan suara open-source <strong>TinyASR</strong> (lisensi Apache-2.0). Hanya teks catatan yang disimpan otomatis; audio tidak disimpan kecuali Anda menekan tombol <em>Audio .wav</em>.
         </p>
       </div>
     </section>
@@ -252,69 +536,119 @@
   <!-- Thumb-friendly Floating Record & Upload Dock (visible on Record tab) -->
   <div id="record-dock" class="record-dock">
     <div class="record-dock-inner">
-      <input id="file-input" type="file" accept="audio/*,video/*,.ogg,.opus,.m4a,.mp3,.wav,.aac,.flac,.webm,.mp4,.3gp" class="hidden">
-      <button id="btn-upload" class="dock-upload-btn" type="button" disabled>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
-        <span>Voice Note</span>
-      </button>
-      <button id="btn-mic" class="dock-mic-btn" type="button" disabled>
-        <svg id="mic-icon-start" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="2" width="6" height="11" rx="3"/>
-          <path d="M5 10a7 7 0 0 0 14 0"/>
-          <line x1="12" y1="17" x2="12" y2="22"/>
-          <line x1="8" y1="22" x2="16" y2="22"/>
-        </svg>
-        <svg id="mic-icon-stop" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="5" y="5" width="14" height="14" rx="2.5"/>
-        </svg>
-        <span id="mic-label">Rekam</span>
-      </button>
+      <div class="dock-shell" id="dock-shell">
+        <input id="file-input" type="file" accept="audio/*,video/*,.ogg,.opus,.m4a,.mp3,.wav,.aac,.flac,.webm,.mp4,.3gp" class="hidden">
+        <button id="btn-upload" class="dock-btn dock-upload-btn" type="button" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Voice Note</span>
+        </button>
+
+        <button id="btn-pause" class="dock-btn dock-pause-btn hidden" type="button" aria-label="Jeda rekaman">
+          <svg id="pause-icon-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1.5"/>
+            <rect x="14" y="4" width="4" height="16" rx="1.5"/>
+          </svg>
+          <svg id="pause-icon-resume" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+          <span id="pause-label">Jeda</span>
+        </button>
+
+        <button id="btn-mic" class="dock-btn dock-mic-btn" type="button" disabled>
+          <span class="mic-ring" aria-hidden="true"></span>
+          <svg id="mic-icon-start" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="11" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+            <line x1="9" y1="21" x2="15" y2="21"/>
+          </svg>
+          <svg id="mic-icon-stop" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="5" y="5" width="14" height="14" rx="3"/>
+          </svg>
+          <span id="mic-label">Rekam</span>
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- Bottom Navigation -->
   <nav class="bottom-nav" aria-label="Menu Utama">
-    <div class="bottom-nav-inner">
-      <button class="nav-btn active" type="button" data-tab="record">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="2" width="6" height="11" rx="3"/>
-          <path d="M5 10a7 7 0 0 0 14 0"/>
-          <line x1="12" y1="17" x2="12" y2="22"/>
-        </svg>
+    <div class="bottom-nav-inner" role="tablist">
+      <button class="nav-btn active" type="button" role="tab" aria-selected="true" data-tab="record">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="11" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+          </svg>
+        </span>
         <span>Rekam</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="history">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-        </svg>
+      <button class="nav-btn" type="button" role="tab" aria-selected="false" data-tab="history">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span id="nav-history-count" class="nav-count tabular hidden">0</span>
+        </span>
         <span>Riwayat</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
+      <button class="nav-btn" type="button" role="tab" aria-selected="false" data-tab="settings">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </span>
         <span>Pengaturan</span>
       </button>
     </div>
   </nav>
 
   <!-- Drag & Drop Overlay -->
-  <div id="drop-overlay" class="drop-overlay">
+  <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
     <div class="drop-box">
-      <div style="font-size:18px; font-weight:700; margin-bottom:6px;">Lepaskan File Audio / Video</div>
-      <div style="font-size:13.5px; color:var(--text-muted);">Mendukung voice note WhatsApp &amp; Telegram (.ogg, .m4a, .mp3, .wav, video)</div>
+      <div class="drop-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div class="drop-title">Lepaskan file audio atau video</div>
+      <div class="drop-sub">Mendukung voice note WhatsApp &amp; Telegram (.ogg, .opus, .m4a, .mp3, .wav, video)</div>
     </div>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- Native Accessible Confirmation Dialog -->
+  <dialog id="confirm-dialog" class="app-dialog" closedby="any" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <h1 id="confirm-title" class="dialog-title">Konfirmasi tindakan</h1>
+    <p id="confirm-desc" class="dialog-desc"></p>
+    <form method="dialog" class="dialog-actions">
+      <button id="confirm-cancel" class="btn-secondary" value="cancel" autofocus>Batal</button>
+      <button id="confirm-ok" class="btn-primary btn-dialog-danger" value="confirm">Lanjutkan</button>
+    </form>
+  </dialog>
+
+  <!-- Accessible Toast Notification Region -->
+  <div role="region" aria-label="Notifikasi" class="toast-region">
+    <div id="toast" class="toast" popover="manual">
+      <span id="toast-msg" class="toast-msg"></span>
+      <button id="toast-action" class="toast-action hidden" type="button"></button>
+      <button id="toast-close" class="toast-close" type="button" aria-label="Tutup notifikasi">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Official TinyASR WebAssembly Worker Templates (Apache-2.0, dkaraush/tinyasr) -->
   <script id="threads-src" type="text/plain">
