@@ -22,7 +22,9 @@
   --warn: #995711;
   --warn-soft: #FCF2E3;
   --danger: #B8251C;
+  --danger-solid: #B8251C;
   --danger-hover: #9C1E16;
+  --danger-solid-hover: #9C1E16;
   --danger-soft: #FCE9E8;
 
   --shadow-sm: 0 1px 2px rgba(24, 28, 25, 0.05);
@@ -73,7 +75,9 @@
     --warn: #EDAE52;
     --warn-soft: rgba(237, 174, 82, 0.15);
     --danger: #F26B64;
+    --danger-solid: #C9332B;
     --danger-hover: #D94E47;
+    --danger-solid-hover: #B12A23;
     --danger-soft: rgba(242, 107, 100, 0.15);
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -103,7 +107,9 @@
   --warn: #EDAE52;
   --warn-soft: rgba(237, 174, 82, 0.15);
   --danger: #F26B64;
+  --danger-solid: #C9332B;
   --danger-hover: #D94E47;
+  --danger-solid-hover: #B12A23;
   --danger-soft: rgba(242, 107, 100, 0.15);
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -112,7 +118,7 @@
 }
 
 :root[data-font-size="normal"] {
-  --transcript-size: 0.9375rem;
+  --transcript-size: 1rem;
 }
 
 :root[data-font-size="large"] {
@@ -128,6 +134,11 @@
 *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-padding-top: 76px;
+  scroll-padding-bottom: calc(168px + var(--safe-bottom));
 }
 
 html,
@@ -242,6 +253,7 @@ summary:focus-visible {
   font-size: 1.125rem;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  white-space: nowrap;
 }
 
 .brand-sub {
@@ -265,7 +277,7 @@ summary:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  min-height: 38px;
   padding: 0 12px;
   border-radius: 999px;
   font-size: var(--text-sm);
@@ -302,8 +314,8 @@ summary:focus-visible {
 }
 
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 11px;
   display: grid;
   place-items: center;
@@ -489,14 +501,14 @@ summary:focus-visible {
 }
 
 .btn-dialog-danger {
-  background-color: var(--danger);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--danger) 28%, transparent);
+  background-color: var(--danger-solid);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--danger-solid) 28%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-dialog-danger:hover:not(:disabled) {
-    background-color: var(--danger-hover);
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--danger) 35%, transparent);
+    background-color: var(--danger-solid-hover);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--danger-solid) 35%, transparent);
   }
 }
 
@@ -522,6 +534,10 @@ summary:focus-visible {
   transition: width 220ms var(--ease-out);
 }
 
+.progress-fill.is-error {
+  background-color: var(--danger);
+}
+
 .progress-meta {
   display: flex;
   justify-content: space-between;
@@ -529,6 +545,11 @@ summary:focus-visible {
   font-size: var(--text-sm);
   color: var(--text-muted);
   margin-top: 7px;
+}
+
+.progress-meta .is-error {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* Home Collapsible Quick Guide & Limits */
@@ -802,7 +823,15 @@ summary:focus-visible {
 }
 
 .segmented-compact {
-  min-width: 228px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 560px) {
+  .segmented-compact {
+    width: auto;
+    min-width: 228px;
+  }
 }
 
 .seg-thumb {
@@ -999,18 +1028,27 @@ summary:focus-visible {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 12px;
+  transition: border-color 160ms ease;
+}
+
+.title-row:focus-within {
+  border-bottom-color: var(--accent);
 }
 
 .title-input {
   flex: 1;
   min-width: 0;
   border: none;
+  border-radius: 6px;
   background: transparent;
   font-size: var(--text-lg);
   font-weight: 700;
-  padding: 4px 0;
-  outline: none;
+  padding: 4px 2px;
   letter-spacing: -0.01em;
+}
+
+.title-input:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .title-input::placeholder {
@@ -1029,9 +1067,9 @@ summary:focus-visible {
 }
 
 .fs-btn {
-  min-width: 30px;
-  height: 28px;
-  padding: 0 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 7px;
   border-radius: 7px;
   font-size: var(--text-sm);
   font-weight: 650;
@@ -1071,8 +1109,8 @@ summary:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 36px;
-  padding: 0 11px;
+  min-height: 40px;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
   background-color: var(--surface-soft);
   border: 1px solid var(--border);
@@ -1172,28 +1210,53 @@ summary:focus-visible {
   border: 1px solid var(--border);
 }
 
+.find-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 @media (min-width: 560px) {
-  .find-bar {
+  .find-row {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
   }
 }
 
 .find-inputs {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
+}
+
+@media (min-width: 420px) {
+  .find-inputs {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.find-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.find-field-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .compact-input {
   width: 100%;
-  height: 36px;
+  min-height: 40px;
   padding: 0 11px;
   border-radius: 9px;
   border: 1px solid var(--border);
   background-color: var(--surface);
-  font-size: var(--text-sm);
+  font-size: 1rem;
   outline: none;
   transition: border-color 160ms ease;
 }
@@ -1206,6 +1269,21 @@ summary:focus-visible {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 6px;
+}
+
+.find-actions .btn-compact {
+  min-height: 40px;
+}
+
+.find-status {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.find-status.is-error {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* Transcript Live & Editor */
@@ -1280,6 +1358,13 @@ summary:focus-visible {
 }
 
 .transcript-live .w.click {
+  display: inline;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  text-align: left;
+  user-select: text;
+  padding: 0 2px;
   cursor: pointer;
   border-radius: 5px;
   transition: background-color 140ms ease, color 140ms ease;
@@ -1336,7 +1421,7 @@ summary:focus-visible {
 }
 
 .audio-mini-btn {
-  height: 34px;
+  min-height: 40px;
   border-radius: 9px;
   background-color: var(--surface);
   border: 1px solid var(--border);
@@ -1355,6 +1440,35 @@ summary:focus-visible {
 
 .audio-mini-btn:active {
   transform: scale(0.96);
+}
+
+/* Inline Error Banner with Recovery Action */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background-color: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.error-banner-text {
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+
+.error-banner .btn-secondary {
+  flex-shrink: 0;
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
 }
 
 /* Workspace Meta Footer */
@@ -1478,6 +1592,25 @@ summary:focus-visible {
   z-index: 25;
   pointer-events: none;
   padding: 0 16px 12px;
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+@media (max-width: 768px) {
+  body:has(#note-title:focus, #transcript-editor:focus, #find-input:focus, #replace-input:focus):not(:has(.dock-mic-btn.recording)) .record-dock {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px);
+  }
+
+  body:has(#note-title:focus, #transcript-editor:focus, #find-input:focus, #replace-input:focus):not(:has(.dock-mic-btn.recording)) .dock-shell {
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-dock {
+    transition: none;
+  }
 }
 
 .record-dock-inner {
@@ -1563,13 +1696,13 @@ summary:focus-visible {
 }
 
 .dock-mic-btn.recording {
-  background-color: var(--danger);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--danger) 42%, transparent);
+  background-color: var(--danger-solid);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--danger-solid) 42%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .dock-mic-btn.recording:hover:not(:disabled) {
-    background-color: var(--danger-hover);
+    background-color: var(--danger-solid-hover);
   }
 }
 
@@ -1686,10 +1819,11 @@ summary:focus-visible {
 .search-input {
   width: 100%;
   height: 44px;
-  padding: 0 40px 0 42px;
+  padding: 0 44px 0 42px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background-color: var(--surface);
+  font-size: 1rem;
   outline: none;
   box-shadow: var(--shadow-sm);
   transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -1702,11 +1836,11 @@ summary:focus-visible {
 
 .search-clear {
   position: absolute;
-  right: 8px;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -1750,8 +1884,8 @@ summary:focus-visible {
 }
 
 .filter-pill {
-  height: 36px;
-  padding: 0 13px;
+  min-height: 40px;
+  padding: 0 14px;
   border-radius: 999px;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1780,12 +1914,12 @@ summary:focus-visible {
 }
 
 .sort-select {
-  height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background-color: var(--surface);
-  font-size: var(--text-sm);
+  font-size: 1rem;
   font-weight: 600;
   color: var(--text);
   cursor: pointer;
@@ -1862,6 +1996,18 @@ summary:focus-visible {
   font-size: var(--text-base);
   margin: 0;
   line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+}
+
+.note-title-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  border-radius: 6px;
 }
 
 .note-meta-cat {
@@ -1906,8 +2052,8 @@ summary:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 32px;
-  padding: 0 10px;
+  min-height: 40px;
+  padding: 0 12px;
   border-radius: 8px;
   background-color: var(--surface-soft);
   border: 1px solid var(--border);
@@ -2334,8 +2480,8 @@ dialog.app-dialog[open]::backdrop {
 }
 
 .toast-close {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -2349,14 +2495,45 @@ dialog.app-dialog[open]::backdrop {
   color: var(--bg);
 }
 
+body:has(#record-dock.hidden) .toast-region,
+body:has(#record-dock.hidden) .toast {
+  bottom: calc(78px + var(--safe-bottom));
+}
+
 /* Mobile compact refinements */
 @media (max-width: 440px) {
+  .app-header {
+    padding: 10px 12px;
+  }
+
   .header-inner {
     gap: 8px;
   }
 
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand-title {
+    font-size: 1rem;
+  }
+
   .brand-sub {
     display: none;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .status-pill {
+    padding: 0 9px;
+    font-size: 0.75rem;
   }
 
   .card {
@@ -2368,7 +2545,7 @@ dialog.app-dialog[open]::backdrop {
   }
 
   .action-subgrid .btn-secondary {
-    padding: 0 6px;
+    padding: 0 8px;
     gap: 5px;
     font-size: 0.78rem;
   }
@@ -2394,6 +2571,39 @@ dialog.app-dialog[open]::backdrop {
     flex: 1.25;
     min-width: 0;
     padding: 0 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .action-subgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .action-subgrid:not(.has-audio) > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .action-subgrid .btn-secondary {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .status-pill {
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

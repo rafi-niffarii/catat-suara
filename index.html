@@ -106,7 +106,7 @@
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          <span>Unduh paket offline (~71 MB)</span>
+          <span id="btn-download-all-label">Unduh paket offline (~71 MB)</span>
         </button>
         <div id="setup-progress" class="progress-wrap hidden">
           <div class="progress-track">
@@ -235,11 +235,12 @@
       <!-- Transcript Workspace Card -->
       <div class="card workspace-card">
         <div class="title-row">
-          <input id="note-title" class="title-input" type="text" placeholder="Judul catatan (otomatis jika dikosongkan)…">
+          <label for="note-title" class="sr-only">Judul catatan</label>
+          <input id="note-title" class="title-input" type="text" aria-label="Judul catatan" enterkeyhint="done" placeholder="Judul catatan (otomatis jika dikosongkan)…">
           <div class="font-size-stepper" role="group" aria-label="Ukuran teks transkrip">
-            <button class="fs-btn" type="button" data-fs="normal" title="Ukuran teks normal" aria-label="Ukuran teks normal">A-</button>
-            <button class="fs-btn active" type="button" data-fs="large" title="Ukuran teks nyaman" aria-label="Ukuran teks nyaman">A</button>
-            <button class="fs-btn" type="button" data-fs="xlarge" title="Ukuran teks besar" aria-label="Ukuran teks besar">A+</button>
+            <button class="fs-btn" type="button" data-fs="normal" aria-pressed="false" title="Ukuran teks normal" aria-label="Ukuran teks normal">A-</button>
+            <button class="fs-btn active" type="button" data-fs="large" aria-pressed="true" title="Ukuran teks nyaman" aria-label="Ukuran teks nyaman">A</button>
+            <button class="fs-btn" type="button" data-fs="xlarge" aria-pressed="false" title="Ukuran teks besar" aria-label="Ukuran teks besar">A+</button>
           </div>
         </div>
 
@@ -281,20 +282,30 @@
         </div>
 
         <!-- Collapsible Find & Replace Bar -->
-        <div id="find-bar" class="find-bar hidden">
-          <div class="find-inputs">
-            <input id="find-input" class="compact-input" type="text" placeholder="Cari kata…">
-            <input id="replace-input" class="compact-input" type="text" placeholder="Ganti dengan…">
+        <form id="find-bar" class="find-bar hidden" novalidate>
+          <div class="find-row">
+            <div class="find-inputs">
+              <label class="find-field" for="find-input">
+                <span class="find-field-label">Cari kata</span>
+                <input id="find-input" class="compact-input" type="text" aria-label="Cari kata" enterkeyhint="search" placeholder="Contoh: rapat">
+              </label>
+              <label class="find-field" for="replace-input">
+                <span class="find-field-label">Ganti dengan</span>
+                <input id="replace-input" class="compact-input" type="text" aria-label="Ganti dengan" enterkeyhint="done" placeholder="Kata pengganti">
+              </label>
+            </div>
+            <div class="find-actions">
+              <button id="btn-replace-all" class="btn-secondary btn-compact" type="submit">Ganti semua</button>
+              <button id="btn-find-close" class="btn-secondary btn-compact" type="button" aria-label="Tutup panel cari">Tutup</button>
+            </div>
           </div>
-          <div class="find-actions">
-            <button id="btn-replace-all" class="btn-secondary btn-compact" type="button">Ganti semua</button>
-            <button id="btn-find-close" class="btn-secondary btn-compact" type="button" aria-label="Tutup panel cari">Tutup</button>
-          </div>
-        </div>
+          <div id="find-status" class="find-status hidden" aria-live="polite"></div>
+        </form>
 
         <div id="transcript-live" class="transcript-live"></div>
 
-        <textarea id="transcript-editor" class="transcript-editor hidden" placeholder="Tulis atau rapikan teks catatan di sini…"></textarea>
+        <label for="transcript-editor" class="sr-only">Isi teks transkrip catatan</label>
+        <textarea id="transcript-editor" class="transcript-editor hidden" aria-label="Isi teks transkrip catatan" placeholder="Tulis atau rapikan teks catatan di sini…"></textarea>
 
         <!-- Enhanced Audio Playback Controls -->
         <div id="audio-wrap" class="audio-wrap hidden">
@@ -304,6 +315,11 @@
             <button id="btn-audio-speed" class="audio-mini-btn tabular" type="button" title="Ubah kecepatan putar">1× Kecepatan</button>
             <button id="btn-audio-fwd" class="audio-mini-btn" type="button" title="Maju 5 detik">+5d</button>
           </div>
+        </div>
+
+        <div id="engine-error-box" class="error-banner hidden" role="alert">
+          <span id="engine-error-text" class="error-banner-text"></span>
+          <button id="btn-engine-retry" class="btn-secondary btn-compact" type="button">Coba lagi</button>
         </div>
 
         <div class="workspace-meta">
@@ -393,10 +409,11 @@
     <!-- TAB 2: RIWAYAT CATATAN -->
     <section id="tab-history" class="tab-panel" role="tabpanel" aria-label="Riwayat Catatan">
       <div class="search-wrap">
+        <label for="history-search" class="sr-only">Cari judul atau isi catatan</label>
         <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <input id="history-search" class="search-input" type="search" placeholder="Cari judul atau isi catatan…">
+        <input id="history-search" class="search-input" type="search" aria-label="Cari judul atau isi catatan" enterkeyhint="search" placeholder="Cari judul atau isi catatan…">
         <button id="btn-clear-search" class="search-clear hidden" type="button" aria-label="Hapus pencarian">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -578,7 +595,7 @@
   <!-- Bottom Navigation -->
   <nav class="bottom-nav" aria-label="Menu Utama">
     <div class="bottom-nav-inner" role="tablist">
-      <button class="nav-btn active" type="button" role="tab" aria-selected="true" data-tab="record">
+      <button class="nav-btn active" type="button" role="tab" aria-selected="true" aria-controls="tab-record" data-tab="record">
         <span class="nav-icon-wrap">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="2" width="6" height="11" rx="3"/>
@@ -588,7 +605,7 @@
         </span>
         <span>Rekam</span>
       </button>
-      <button class="nav-btn" type="button" role="tab" aria-selected="false" data-tab="history">
+      <button class="nav-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-history" data-tab="history">
         <span class="nav-icon-wrap">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -600,7 +617,7 @@
         </span>
         <span>Riwayat</span>
       </button>
-      <button class="nav-btn" type="button" role="tab" aria-selected="false" data-tab="settings">
+      <button class="nav-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-settings" data-tab="settings">
         <span class="nav-icon-wrap">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>

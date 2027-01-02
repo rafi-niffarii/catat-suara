@@ -52,6 +52,8 @@
   let engineReady = false;
   let isBusy = false;
   let isDownloadingPack = false;
+  let lastAudioFile = null;
+  let errorRetryHandler = null;
   const loadedModels = {};
   const loadingModels = {};
 
@@ -308,7 +310,9 @@
     try { localStorage.setItem(FONTSIZE_KEY, valid); } catch {}
 
     document.querySelectorAll(".fs-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.fs === valid);
+      const active = btn.dataset.fs === valid;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
     });
 
     const seg = $("fontsize-segmented");
@@ -332,6 +336,29 @@
   // ---------- Status & Helpers ----------
   function setEngineStatus(msg) {
     $("engine-status").textContent = msg;
+  }
+
+  function showErrorBanner(msg, retryLabel = "Coba lagi", onRetry = null) {
+    const box = $("engine-error-box");
+    const textEl = $("engine-error-text");
+    const btn = $("btn-engine-retry");
+    if (!box || !textEl || !btn) return;
+    textEl.textContent = msg;
+    if (typeof onRetry === "function") {
+      errorRetryHandler = onRetry;
+      btn.textContent = retryLabel || "Coba lagi";
+      btn.classList.remove("hidden");
+    } else {
+      errorRetryHandler = null;
+      btn.classList.add("hidden");
+    }
+    box.classList.remove("hidden");
+  }
+
+  function clearErrorBanner() {
+    errorRetryHandler = null;
+    const box = $("engine-error-box");
+    if (box) box.classList.add("hidden");
   }
 
   function setBusy(b) {
@@ -466,10 +493,14 @@
   async function downloadOfflinePack() {
     if (isDownloadingPack) return;
     isDownloadingPack = true;
+    clearErrorBanner();
     $("btn-download-all").disabled = true;
     $("btn-redownload").disabled = true;
+    $("btn-download-all-label").textContent = "Mengunduh paket offline…";
     $("setup-card").classList.remove("hidden");
     $("setup-progress").classList.remove("hidden");
+    $("setup-progress-label").classList.remove("is-error");
+    $("setup-progress-fill").classList.remove("is-error");
 
     let completedBase = 0;
     try {
@@ -493,14 +524,26 @@
       }
       $("setup-progress-fill").style.width = "100%";
       $("setup-progress-label").textContent = "Selesai! Menyiapkan mesin offline…";
+      $("btn-download-all-label").textContent = "Unduh paket offline (~71 MB)";
       await inspectOfflinePack();
       if (!engineReady) await bootEngine();
       if (!lid) lidBoot().catch(() => {});
       haptic([12, 40, 14]);
       toast("Paket offline siap! Bisa dipakai tanpa internet.");
     } catch (err) {
-      $("setup-progress-label").textContent = "Gagal mengunduh: " + err.message;
-      toast("Unduhan terganggu. Cek koneksi lalu coba lagi.");
+      console.warn("Gagal mengunduh paket offline:", err);
+      const msg = !navigator.onLine
+        ? "Unduhan terhenti karena perangkat sedang offline. Sambungkan internet lalu coba lagi."
+        : "Unduhan paket offline terganggu. Periksa koneksi internet lalu coba lagi.";
+      $("setup-progress-label").textContent = msg;
+      $("setup-progress-label").classList.add("is-error");
+      $("setup-progress-fill").classList.add("is-error");
+      $("btn-download-all-label").textContent = "Coba unduh lagi (~71 MB)";
+      toast(msg, {
+        actionLabel: "Coba lagi",
+        onAction: () => downloadOfflinePack(),
+        duration: 6000
+      });
     } finally {
       isDownloadingPack = false;
       $("btn-download-all").disabled = false;
@@ -531,6 +574,7 @@
   }
 
   async function bootEngine() {
+    clearErrorBanner();
     try {
       setEngineStatus("Menyiapkan mesin suara di perangkat…");
       const [wasm, vadGz, paraGz, mt] = await Promise.all([
@@ -542,15 +586,31 @@
       const vad = await gunzip(vadGz);
       const para = paraGz ? await gunzip(paraGz) : null;
 
+      if (worker) {
+        try { worker.terminate(); } catch {}
+      }
       worker = createEngineWorker("worker-src");
       worker.onmessage = onWorkerMessage;
+      worker.onerror = err => {
+        console.error("Worker error:", err);
+        const msg = "Mesin suara mengalami kendala di browser. Tekan Coba lagi.";
+        setEngineStatus(msg);
+        showErrorBanner(msg, "Coba lagi", () => bootEngine());
+        setBusy(false);
+      };
       worker.postMessage(
         { type: "init", wasm, vad, para, mt, threads, helper: $("helper-src").textContent },
         [wasm, vad].concat(para ? [para] : []).concat(mt ? [mt] : [])
       );
       lidBoot().catch(err => console.warn("tinylid:", err));
     } catch (err) {
-      setEngineStatus("Gagal menyiapkan mesin: " + err.message);
+      console.warn("bootEngine gagal:", err);
+      const msg = !navigator.onLine
+        ? "Mesin suara belum siap karena perangkat sedang offline. Sambungkan internet sebentar lalu tekan Coba lagi."
+        : "Mesin suara gagal disiapkan di perangkat. Periksa koneksi atau tekan Coba lagi.";
+      setEngineStatus(msg);
+      showErrorBanner(msg, "Coba lagi", () => bootEngine());
+      toast(msg, { actionLabel: "Coba lagi", onAction: () => bootEngine(), duration: 6000 });
     }
   }
 
@@ -774,7 +834,7 @@
         html += " ";
       }
       if (clickable && typeof w.start === "number") {
-        html += `<span class="w click" data-t="${w.start.toFixed(2)}" data-p="${pi}">${esc(w.text)}</span>`;
+        html += `<button type="button" class="w click" data-t="${w.start.toFixed(2)}" data-p="${pi}">${esc(w.text)}</button>`;
       } else {
         html += esc(w.text);
       }
@@ -819,6 +879,7 @@
     $("btn-save-note").disabled = !hasText;
     $("btn-export-txt").disabled = !hasText;
     $("btn-export-md").disabled = !hasText;
+    $("btn-clear").disabled = !hasText || isRec;
 
     $("btn-toggle-edit").classList.toggle("hidden", !hasText || isRec);
     $("btn-cleanup").classList.toggle("hidden", !hasText || isRec);
@@ -897,18 +958,62 @@
     updateActionButtons();
   }
 
+  let pendingRevokeUrls = [];
+  let pendingRevokeTimer = null;
+  let autoSaveTimer = null;
+
+  function scheduleAutoSave() {
+    clearTimeout(autoSaveTimer);
+    const text = getActiveText();
+    if (!text) return;
+    if (currentNoteId) {
+      autoSaveTimer = setTimeout(() => {
+        if (currentNoteId && getActiveText()) {
+          saveCurrentNote(true);
+          setEngineStatus("Perubahan tersimpan otomatis.");
+        }
+      }, 1200);
+    } else if (!recording) {
+      setEngineStatus("Suntingan belum disimpan. Tekan Simpan agar masuk ke Riwayat.");
+    }
+  }
+
+  function flushPendingRevokes() {
+    clearTimeout(pendingRevokeTimer);
+    pendingRevokeTimer = null;
+    pendingRevokeUrls.forEach(u => u && u.startsWith("blob:") && URL.revokeObjectURL(u));
+    pendingRevokeUrls = [];
+  }
+
   function clearWorkspace(allowUndo = false) {
+    clearTimeout(autoSaveTimer);
+    flushPendingRevokes();
     const prevText = getActiveText();
     const prevTitle = $("note-title").value;
     const prevCat = activeCategory;
     const prevFmt = activeFormat;
     const prevEdit = editMode;
     const prevNoteId = currentNoteId;
+    const prevParas = paras;
+    const prevParaSrc = paraSrc;
+    const prevRecAudio = recAudio;
+    const prevAudioWrapHidden = $("audio-wrap").classList.contains("hidden");
+    const prevAudioSrc = $("audio-player").getAttribute("src");
+    const prevAudioDatasetP = $("audio-player").dataset.p;
+    const prevHasAudioBtn = !$("btn-save-audio").classList.contains("hidden");
 
     if (recording?.rec) recording.rec.cleared = true;
-    paraSrc.forEach(u => u && u.startsWith("blob:") && URL.revokeObjectURL(u));
+    const canRestore = Boolean(allowUndo && prevText);
+    if (canRestore) {
+      pendingRevokeUrls = prevParaSrc.filter(u => u && u.startsWith("blob:"));
+      pendingRevokeTimer = setTimeout(flushPendingRevokes, 8000);
+    } else {
+      prevParaSrc.forEach(u => u && u.startsWith("blob:") && URL.revokeObjectURL(u));
+    }
+
     paras = [[]];
     paraSrc = [null];
+    recAudio = [];
     openW = [];
     tail = [];
     rawTextSnapshot = "";
@@ -925,19 +1030,33 @@
     $("btn-find-toggle").classList.remove("active");
     renderTranscriptView();
 
-    if (allowUndo && prevText) {
+    if (canRestore) {
       haptic(8);
       toast("Area catatan dibersihkan.", {
         actionLabel: "Urungkan",
         onAction: () => {
+          clearTimeout(pendingRevokeTimer);
+          pendingRevokeTimer = null;
+          pendingRevokeUrls = [];
           currentNoteId = prevNoteId;
           setCategory(prevCat);
           activeFormat = prevFmt;
           updateFormatChips();
           $("note-title").value = prevTitle;
+          paras = prevParas;
+          paraSrc = prevParaSrc;
+          recAudio = prevRecAudio;
           rawTextSnapshot = prevText;
           $("transcript-editor").value = prevText;
           editMode = prevEdit || prevFmt !== "plain";
+          if (!prevAudioWrapHidden && prevAudioSrc) {
+            const pl = $("audio-player");
+            pl.src = prevAudioSrc;
+            if (prevAudioDatasetP !== undefined) pl.dataset.p = prevAudioDatasetP;
+            pl.playbackRate = SPEED_STEPS[playbackSpeedIdx];
+            $("audio-wrap").classList.remove("hidden");
+          }
+          $("btn-save-audio").classList.toggle("hidden", !prevHasAudioBtn);
           renderTranscriptView();
           toast("Catatan dikembalikan.");
         }
@@ -950,6 +1069,7 @@
     const m = ev.data;
     if (m.type === "ready") {
       engineReady = true;
+      clearErrorBanner();
       setBusy(false);
       setEngineStatus(`Siap di perangkat (${m.threads > 1 ? m.threads + " inti cepat" : "mode standar"}).`);
       consumePendingSharedAudio();
@@ -960,8 +1080,20 @@
         delete loadingModels[m.file];
       }
     } else if (m.type === "error") {
-      setEngineStatus("Terjadi kendala: " + m.text);
+      console.error("TinyASR worker error:", m.text);
+      const pendingFiles = Object.keys(loadingModels);
+      for (const f of pendingFiles) {
+        loadingModels[f].reject(new Error("Gagal memuat paket bahasa di mesin suara."));
+        delete loadingModels[f];
+      }
       setBusy(false);
+      const msg = "Terjadi kendala saat memproses suara di perangkat. Silakan coba lagi.";
+      setEngineStatus(msg);
+      const retryFn = !engineReady
+        ? () => bootEngine()
+        : (fileMode && lastAudioFile ? () => transcribeFile(lastAudioFile) : () => startRecording());
+      showErrorBanner(msg, "Coba lagi", retryFn);
+      toast(msg, { actionLabel: "Coba lagi", onAction: retryFn, duration: 6000 });
     } else if (m.type === "events") {
       if (m.reset) {
         paras[paras.length - 1].length = 0;
@@ -1116,10 +1248,13 @@ registerProcessor("p",P)`;
 
     const startLang = langMode === "auto" ? "id" : langMode;
     const modelInfo = LANG_MODELS[startLang];
+    clearErrorBanner();
     setBusy(true);
 
+    let stage = "model";
     try {
       await ensureModelLoaded(startLang);
+      stage = "mic";
       recAudio = [];
       newPara();
       const rec = {
@@ -1146,7 +1281,14 @@ registerProcessor("p",P)`;
             closeMic(recording);
             openMic(false, onChunk)
               .then(m => { if (recording?.rec === rec) Object.assign(recording, m); else closeMic(m); })
-              .catch(err => setEngineStatus("Mikrofon: " + err.message));
+              .catch(err => {
+                console.warn("Fallback mikrofon gagal:", err);
+                if (recording?.rec === rec) stopRecording();
+                const msg = "Koneksi mikrofon terputus saat merekam. Tekan Coba lagi untuk memulai sesi baru.";
+                setEngineStatus(msg);
+                showErrorBanner(msg, "Coba lagi", () => startRecording());
+                toast(msg, { actionLabel: "Coba lagi", onAction: () => startRecording(), duration: 6000 });
+              });
           } else if (heard < 2 * 16000 + x.length) {
             setEngineStatus("Suara mikrofon belum terdengar. Pastikan mikrofon tidak dibisukan.");
           }
@@ -1187,9 +1329,29 @@ registerProcessor("p",P)`;
       setEngineStatus(langMode === "auto" ? "Mendengarkan… (deteksi bahasa otomatis)" : `Mendengarkan (${modelInfo.label})…`);
       renderTranscriptView();
     } catch (err) {
+      console.warn("startRecording gagal:", stage, err);
       setBusy(false);
-      setEngineStatus("Tidak dapat mengakses mikrofon: " + err.message);
-      toast("Izinkan akses mikrofon untuk mulai merekam.");
+      if (stage === "model") {
+        const offline = !navigator.onLine;
+        const msg = offline
+          ? `Paket ${modelInfo.label} belum tersimpan offline. Sambungkan internet untuk mengunduh paket offline terlebih dahulu.`
+          : `Gagal memuat paket ${modelInfo.label}. Periksa koneksi internet lalu coba lagi.`;
+        const retryLabel = offline ? "Unduh paket offline" : "Coba lagi";
+        const retryFn = offline ? () => downloadOfflinePack() : () => startRecording();
+        setEngineStatus(msg);
+        showErrorBanner(msg, retryLabel, retryFn);
+        toast(msg, { actionLabel: retryLabel, onAction: retryFn, duration: 6000 });
+      } else {
+        let msg = "Tidak dapat mengakses mikrofon. Pastikan mikrofon tidak dipakai aplikasi lain, lalu coba lagi.";
+        if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+          msg = "Izin mikrofon ditolak. Aktifkan izin mikrofon di pengaturan browser, lalu tekan Coba lagi.";
+        } else if (err && (err.name === "NotFoundError" || err.name === "DevicesNotFoundError")) {
+          msg = "Mikrofon tidak ditemukan di perangkat ini.";
+        }
+        setEngineStatus(msg);
+        showErrorBanner(msg, "Coba lagi", () => startRecording());
+        toast(msg, { actionLabel: "Coba lagi", onAction: () => startRecording(), duration: 6000 });
+      }
     }
   }
 
@@ -1362,7 +1524,9 @@ registerProcessor("p",P)`;
     if (recording) stopRecording();
     switchTab("record");
     clearWorkspace(false);
+    clearErrorBanner();
     fileMode = true;
+    lastAudioFile = file;
     setCategory("Voice Note");
     $("note-title").value = file.name.replace(/\.[^.]+$/, "");
 
@@ -1374,11 +1538,16 @@ registerProcessor("p",P)`;
     $("audio-wrap").classList.remove("hidden");
 
     setBusy(true);
+    let stage = "decode";
     try {
       setEngineStatus(`Membaca file ${file.name}…`);
       const tmp = new AudioContext();
-      const dec = await tmp.decodeAudioData(await file.arrayBuffer());
-      tmp.close();
+      let dec;
+      try {
+        dec = await tmp.decodeAudioData(await file.arrayBuffer());
+      } finally {
+        tmp.close().catch(() => {});
+      }
 
       const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(dec.duration * 16000)), 16000);
       const src = off.createBufferSource();
@@ -1401,14 +1570,35 @@ registerProcessor("p",P)`;
         targetLang = detected || "id";
       }
 
+      stage = "model";
       const info = LANG_MODELS[targetLang];
       await ensureModelLoaded(targetLang);
       setEngineStatus(`Mentranskrip (${info.label})…`);
       worker.postMessage({ type: "file", file: info.file, x: pcm, lang: info.code }, [pcm.buffer]);
     } catch (err) {
+      console.warn("transcribeFile gagal:", stage, err);
       setBusy(false);
-      setEngineStatus("File audio tidak dapat dibaca: " + err.message);
-      toast("Format audio ini tidak didukung browser.");
+      if (stage === "model") {
+        const offline = !navigator.onLine;
+        const msg = offline
+          ? "Paket bahasa belum tersimpan offline sehingga voice note belum bisa ditranskrip. Sambungkan internet lalu unduh paket offline."
+          : "Gagal memuat paket bahasa untuk mentranskrip voice note. Periksa koneksi lalu coba lagi.";
+        const retryLabel = offline ? "Unduh paket offline" : "Coba lagi";
+        const retryFn = offline ? () => downloadOfflinePack() : () => transcribeFile(file);
+        setEngineStatus(msg);
+        showErrorBanner(msg, retryLabel, retryFn);
+        toast(msg, { actionLabel: retryLabel, onAction: retryFn, duration: 6000 });
+      } else {
+        $("audio-wrap").classList.add("hidden");
+        const msg = "File audio ini tidak dapat dibaca browser. Pastikan file tidak rusak atau coba pilih file audio lain (.ogg, .m4a, .mp3, .wav).";
+        setEngineStatus(msg);
+        showErrorBanner(msg, "Pilih file lain", () => $("file-input").click());
+        toast("File audio tidak bisa dibaca.", {
+          actionLabel: "Pilih file lain",
+          onAction: () => $("file-input").click(),
+          duration: 6000
+        });
+      }
     }
   }
 
@@ -1420,7 +1610,12 @@ registerProcessor("p",P)`;
     try {
       const cache = await caches.open(SHARE_CACHE);
       const res = await cache.match("./shared-audio-payload");
-      if (!res) return;
+      if (!res) {
+        const msg = "Voice note yang dibagikan tidak ditemukan. Silakan pilih file secara manual lewat tombol Voice Note.";
+        showErrorBanner(msg, "Pilih file", () => $("file-input").click());
+        toast(msg, { actionLabel: "Pilih file", onAction: () => $("file-input").click(), duration: 6000 });
+        return;
+      }
       const filename = decodeURIComponent(res.headers.get("X-Shared-Filename") || "voice-note.ogg");
       const type = res.headers.get("Content-Type") || "audio/ogg";
       const blob = await res.blob();
@@ -1430,6 +1625,9 @@ registerProcessor("p",P)`;
       transcribeFile(sharedFile);
     } catch (err) {
       console.warn("Gagal membaca file Share:", err);
+      const msg = "Voice note dari aplikasi lain gagal dibuka. Anda tetap bisa memilih file secara manual.";
+      showErrorBanner(msg, "Pilih file", () => $("file-input").click());
+      toast(msg, { actionLabel: "Pilih file", onAction: () => $("file-input").click(), duration: 6000 });
     }
   }
 
@@ -1447,8 +1645,16 @@ registerProcessor("p",P)`;
     try {
       localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
       updateNavHistoryBadge(notes.length);
+      return true;
     } catch {
-      toast("Memori penyimpanan browser penuh.");
+      const msg = "Memori penyimpanan browser penuh sehingga catatan gagal disimpan. Cadangkan ke JSON lalu hapus catatan lama di Riwayat.";
+      showErrorBanner(msg, "Cadangkan JSON", () => exportAllBackup("json"));
+      toast("Memori penyimpanan penuh. Cadangkan lalu hapus catatan lama.", {
+        actionLabel: "Cadangkan",
+        onAction: () => exportAllBackup("json"),
+        duration: 6500
+      });
+      return false;
     }
   }
 
@@ -1476,7 +1682,7 @@ registerProcessor("p",P)`;
       const idx = notes.findIndex(n => n.id === currentNoteId);
       if (idx >= 0) {
         notes[idx] = { ...notes[idx], title, text, category: activeCategory, updatedAt: now };
-        persistNotes(notes);
+        if (!persistNotes(notes)) return;
         renderHistory();
         if (!silent) {
           haptic(10);
@@ -1495,9 +1701,9 @@ registerProcessor("p",P)`;
       createdAt: now,
       updatedAt: now
     };
-    currentNoteId = newNote.id;
     notes.unshift(newNote);
-    persistNotes(notes);
+    if (!persistNotes(notes)) return;
+    currentNoteId = newNote.id;
     renderHistory();
     if (!silent) {
       haptic(12);
@@ -1510,7 +1716,7 @@ registerProcessor("p",P)`;
     const idx = notes.findIndex(n => n.id === id);
     if (idx < 0) return;
     notes[idx].pinned = !notes[idx].pinned;
-    persistNotes(notes);
+    if (!persistNotes(notes)) return;
     renderHistory();
     haptic(8);
     toast(notes[idx].pinned ? "Catatan disematkan di atas." : "Sematkan dilepas.");
@@ -1522,7 +1728,7 @@ registerProcessor("p",P)`;
     if (idx < 0) return;
     const removed = notes[idx];
     const remaining = notes.filter(n => n.id !== id);
-    persistNotes(remaining);
+    if (!persistNotes(remaining)) return;
     if (currentNoteId === id) currentNoteId = null;
     renderHistory();
     haptic(10);
@@ -1533,7 +1739,7 @@ registerProcessor("p",P)`;
         const cur = loadNotes();
         if (!cur.some(n => n.id === removed.id)) {
           cur.splice(Math.min(idx, cur.length), 0, removed);
-          persistNotes(cur);
+          if (!persistNotes(cur)) return;
           renderHistory();
         }
         toast("Catatan dikembalikan.");
@@ -1592,7 +1798,9 @@ registerProcessor("p",P)`;
     listEl.innerHTML = filtered.map(n => `
       <article class="note-card${n.pinned ? " pinned" : ""}" data-id="${esc(n.id)}">
         <div class="note-top">
-          <h3 class="note-title">${n.pinned ? "★ " : ""}${esc(n.title || "Tanpa judul")}</h3>
+          <h3 class="note-title">
+            <button class="note-title-btn" type="button" data-act="open" data-id="${esc(n.id)}">${n.pinned ? "★ " : ""}${esc(n.title || "Tanpa judul")}</button>
+          </h3>
           <span class="note-meta-cat">${esc(n.category || "Catatan")}</span>
         </div>
         <p class="note-preview">${esc(n.text || "")}</p>
@@ -1688,12 +1896,17 @@ registerProcessor("p",P)`;
       }
 
       const merged = [...byId.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      persistNotes(merged);
+      if (!persistNotes(merged)) return;
       renderHistory();
       haptic([10, 30, 12]);
       toast(added > 0 ? `${added} catatan baru berhasil dipulihkan.` : "Semua catatan dari cadangan sudah ada.");
     } catch (err) {
-      toast("Gagal memulihkan cadangan: " + err.message);
+      console.warn("importJsonBackup gagal:", err);
+      toast("File cadangan tidak bisa dibaca. Pastikan memilih file .json dari Catat Suara.", {
+        actionLabel: "Pilih file lain",
+        onAction: () => $("import-json-input").click(),
+        duration: 6000
+      });
     }
   }
 
@@ -1844,11 +2057,16 @@ registerProcessor("p",P)`;
       if (hapticEnabled) haptic(12);
     };
 
-    // Toast buttons
+    // Toast & inline error retry buttons
     $("toast-close").onclick = hideToast;
     $("toast-action").onclick = () => {
       const fn = toastActionHandler;
       hideToast();
+      if (fn) fn();
+    };
+    $("btn-engine-retry").onclick = () => {
+      const fn = errorRetryHandler;
+      clearErrorBanner();
       if (fn) fn();
     };
 
@@ -1934,6 +2152,7 @@ registerProcessor("p",P)`;
       $("transcript-editor").value = after;
       editMode = true;
       renderTranscriptView();
+      scheduleAutoSave();
       haptic(10);
       toast("Huruf kapital dan spasi dirapikan.", {
         actionLabel: "Urungkan",
@@ -1941,37 +2160,79 @@ registerProcessor("p",P)`;
           rawTextSnapshot = before;
           $("transcript-editor").value = before;
           renderTranscriptView();
+          scheduleAutoSave();
           toast("Perapihan dibatalkan.");
         }
       });
     };
 
     // Find & Replace controls
+    function setFindStatus(msg, isError = false) {
+      const el = $("find-status");
+      if (!el) return;
+      if (!msg) {
+        el.textContent = "";
+        el.classList.add("hidden");
+        el.classList.remove("is-error");
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      el.classList.toggle("is-error", isError);
+    }
+
+    function updateFindMatchStatus() {
+      const findVal = $("find-input").value;
+      if (!findVal) {
+        setFindStatus("");
+        return;
+      }
+      const text = $("transcript-editor").value || getActiveText();
+      const re = new RegExp(escapeRegex(findVal), "gi");
+      const matches = text.match(re);
+      if (matches && matches.length) {
+        setFindStatus(`Ditemukan ${matches.length} kecocokan di catatan.`);
+      } else {
+        setFindStatus(`Kata "${findVal}" tidak ditemukan.`, true);
+      }
+    }
+
+    function closeFindBar(restoreFocus = true) {
+      $("find-bar").classList.add("hidden");
+      $("btn-find-toggle").classList.remove("active");
+      setFindStatus("");
+      if (restoreFocus && !$("btn-find-toggle").classList.contains("hidden")) {
+        $("btn-find-toggle").focus();
+      }
+    }
+
     $("btn-find-toggle").onclick = () => {
       const bar = $("find-bar");
       const opening = bar.classList.contains("hidden");
-      bar.classList.toggle("hidden", !opening);
-      $("btn-find-toggle").classList.toggle("active", opening);
-      if (opening) {
-        if (!editMode) {
-          $("transcript-editor").value = getActiveText();
-          editMode = true;
-          renderTranscriptView();
-        }
-        $("find-input").focus();
+      if (!opening) {
+        closeFindBar(false);
+        return;
       }
+      bar.classList.remove("hidden");
+      $("btn-find-toggle").classList.add("active");
+      if (!editMode) {
+        $("transcript-editor").value = getActiveText();
+        editMode = true;
+        renderTranscriptView();
+      }
+      updateFindMatchStatus();
+      $("find-input").focus();
     };
 
-    $("btn-find-close").onclick = () => {
-      $("find-bar").classList.add("hidden");
-      $("btn-find-toggle").classList.remove("active");
-    };
+    $("btn-find-close").onclick = () => closeFindBar(true);
+    $("find-input").addEventListener("input", updateFindMatchStatus);
 
-    $("btn-replace-all").onclick = () => {
+    $("find-bar").addEventListener("submit", ev => {
+      ev.preventDefault();
       const findVal = $("find-input").value;
       const replaceVal = $("replace-input").value;
       if (!findVal) {
-        toast("Ketik kata yang ingin dicari.");
+        setFindStatus("Ketik kata yang ingin dicari terlebih dahulu.", true);
         $("find-input").focus();
         return;
       }
@@ -1979,7 +2240,8 @@ registerProcessor("p",P)`;
       const re = new RegExp(escapeRegex(findVal), "gi");
       const matches = before.match(re);
       if (!matches || !matches.length) {
-        toast(`Kata "${findVal}" tidak ditemukan.`);
+        setFindStatus(`Kata "${findVal}" tidak ditemukan di catatan.`, true);
+        $("find-input").focus();
         return;
       }
       const after = before.replace(re, replaceVal);
@@ -1987,6 +2249,8 @@ registerProcessor("p",P)`;
       $("transcript-editor").value = after;
       editMode = true;
       renderTranscriptView();
+      scheduleAutoSave();
+      setFindStatus(`${matches.length} kemunculan berhasil diganti.`);
       haptic(10);
       toast(`${matches.length} kemunculan diganti.`, {
         actionLabel: "Urungkan",
@@ -1994,10 +2258,12 @@ registerProcessor("p",P)`;
           rawTextSnapshot = before;
           $("transcript-editor").value = before;
           renderTranscriptView();
+          scheduleAutoSave();
+          updateFindMatchStatus();
           toast("Penggantian kata dibatalkan.");
         }
       });
-    };
+    });
 
     // Edit toggle
     $("btn-toggle-edit").onclick = () => {
@@ -2017,6 +2283,12 @@ registerProcessor("p",P)`;
     $("transcript-editor").addEventListener("input", () => {
       rawTextSnapshot = $("transcript-editor").value;
       updateActionButtons();
+      if (!$("find-bar").classList.contains("hidden")) updateFindMatchStatus();
+      scheduleAutoSave();
+    });
+
+    $("note-title").addEventListener("input", () => {
+      scheduleAutoSave();
     });
 
     // Click word to jump audio
@@ -2152,6 +2424,7 @@ registerProcessor("p",P)`;
         ev.stopPropagation();
         const id = actBtn.dataset.id;
         const note = loadNotes().find(n => n.id === id);
+        if (actBtn.dataset.act === "open" && note) openNoteInEditor(note);
         if (actBtn.dataset.act === "pin") togglePinNote(id);
         if (actBtn.dataset.act === "copy" && note) copyText(note.text, false);
         if (actBtn.dataset.act === "del") deleteNoteWithUndo(id);
@@ -2162,6 +2435,24 @@ registerProcessor("p",P)`;
         const note = loadNotes().find(n => n.id === card.dataset.id);
         if (note) openNoteInEditor(note);
       }
+    });
+
+    // Keyboard arrow navigation for radiogroup & tablist controls
+    document.querySelectorAll('[role="radiogroup"], [role="tablist"]').forEach(group => {
+      group.addEventListener("keydown", ev => {
+        if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(ev.key)) return;
+        const items = [...group.querySelectorAll('[role="radio"], [role="tab"]')].filter(el => !el.disabled);
+        const curIdx = items.indexOf(document.activeElement);
+        if (curIdx < 0 || !items.length) return;
+        ev.preventDefault();
+        let nextIdx = curIdx;
+        if (ev.key === "ArrowRight" || ev.key === "ArrowDown") nextIdx = (curIdx + 1) % items.length;
+        else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") nextIdx = (curIdx - 1 + items.length) % items.length;
+        else if (ev.key === "Home") nextIdx = 0;
+        else if (ev.key === "End") nextIdx = items.length - 1;
+        items[nextIdx].focus();
+        items[nextIdx].click();
+      });
     });
 
     $("btn-backup-txt").onclick = () => exportAllBackup("txt");
@@ -2180,8 +2471,7 @@ registerProcessor("p",P)`;
       if (dialog && dialog.open) return;
 
       if (ev.key === "Escape" && !$("find-bar").classList.contains("hidden")) {
-        $("find-bar").classList.add("hidden");
-        $("btn-find-toggle").classList.remove("active");
+        closeFindBar(true);
         return;
       }
 
@@ -2243,14 +2533,8 @@ registerProcessor("p",P)`;
     if (!guide) return;
     let saved = null;
     try { saved = localStorage.getItem(GUIDE_OPEN_KEY); } catch {}
-    // Open automatically for brand-new users (no notes yet and never closed manually)
-    if (saved === "1") {
-      guide.open = true;
-    } else if (saved === "0") {
-      guide.open = false;
-    } else {
-      guide.open = loadNotes().length === 0;
-    }
+    // Default collapsed so mobile users immediately see the transcript workspace
+    guide.open = saved === "1";
   }
 
   // ---------- Service Worker Registration & Boot ----------
